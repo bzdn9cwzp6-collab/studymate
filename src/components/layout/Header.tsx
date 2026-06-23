@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { useGetStats, getGetStatsQueryKey } from "@/api-client";
 import { Flame } from "lucide-react";
 import { PAGE_TITLES } from "@/lib/constants";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export function Header() {
   const [location] = useLocation();
@@ -14,8 +15,9 @@ export function Header() {
   return (
     <header className="relative z-40 border-b border-border/50 bg-background/95 backdrop-blur-sm sticky top-0">
       <div className="flex items-center justify-between px-4 md:px-6 lg:px-8 h-14 md:h-[60px]">
-        {/* Left: Page Title */}
-        <div className="flex-1 min-w-0">
+        {/* Left: Sidebar Trigger (Mobile) & Page Title */}
+        <div className="flex items-center gap-3 min-w-0 overflow-hidden">
+          <SidebarTrigger className="md:hidden shrink-0" />
           <h1 className="text-xl md:text-2xl font-black tracking-tight text-foreground truncate">
             {title}
           </h1>
