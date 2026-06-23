@@ -3,6 +3,8 @@ import { useGetStats, getGetStatsQueryKey } from "@/api-client";
 import { Flame } from "lucide-react";
 import { PAGE_TITLES } from "@/lib/constants";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ThemeToggle } from "./ThemeToggle";
+import { Separator } from "@/components/ui/separator";
 
 export function Header() {
   const [location] = useLocation();
@@ -17,7 +19,7 @@ export function Header() {
       <div className="flex items-center justify-between px-4 md:px-6 lg:px-8 h-14 md:h-[60px]">
         {/* Left: Sidebar Trigger (Mobile) & Page Title */}
         <div className="flex items-center gap-3 min-w-0 overflow-hidden">
-          <SidebarTrigger className="md:hidden shrink-0" />
+          <SidebarTrigger className="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Toggle sidebar" />
           <h1 className="text-xl md:text-2xl font-black tracking-tight text-gradient truncate">
             {title}
           </h1>
@@ -44,6 +46,13 @@ export function Header() {
               </span>
             </div>
           )}
+
+          {(streak > 0 || hoursSpent > 0) && (
+            <Separator orientation="vertical" className="h-6 hidden sm:block" />
+          )}
+
+          {/* Theme Switcher */}
+          <ThemeToggle />
         </div>
       </div>
     </header>
