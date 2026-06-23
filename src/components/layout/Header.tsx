@@ -13,12 +13,12 @@ export function Header() {
   const hoursSpent = Math.round((stats?.hoursSpent ?? 0) * 10) / 10;
 
   return (
-    <header className="relative z-40 border-b border-border/50 bg-background/95 backdrop-blur-sm sticky top-0">
+    <header className="glass relative z-40 border-b border-border/60 sticky top-0">
       <div className="flex items-center justify-between px-4 md:px-6 lg:px-8 h-14 md:h-[60px]">
         {/* Left: Sidebar Trigger (Mobile) & Page Title */}
         <div className="flex items-center gap-3 min-w-0 overflow-hidden">
           <SidebarTrigger className="md:hidden shrink-0" />
-          <h1 className="text-xl md:text-2xl font-black tracking-tight text-foreground truncate">
+          <h1 className="text-xl md:text-2xl font-black tracking-tight text-gradient truncate">
             {title}
           </h1>
         </div>
@@ -37,9 +37,9 @@ export function Header() {
 
           {/* Study Time Badge */}
           {hoursSpent > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-800/50 hover:shadow-sm transition-all duration-200 cursor-help" title={`${hoursSpent}h total`}>
-              <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-              <span className="text-xs md:text-sm font-semibold text-blue-600 dark:text-blue-400 hidden sm:inline">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 hover:shadow-sm transition-all duration-200 cursor-help" title={`${hoursSpent}h total`}>
+              <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              <span className="text-xs md:text-sm font-semibold text-primary hidden sm:inline">
                 {hoursSpent}h
               </span>
             </div>

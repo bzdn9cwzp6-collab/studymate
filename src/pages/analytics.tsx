@@ -11,7 +11,7 @@ import {
   Target, TrendingUp, Clock, CheckCircle2, XCircle, Flame, Trophy, Zap,
   BarChart3, BookOpen, ArrowUpRight, ArrowDownRight, Activity,
 } from "lucide-react";
-import { SectionHeader } from "@/components/ui/premium-components";
+import { HeroStrip } from "@/components/ui/premium-components";
 import {
   useGetMocks, getGetMocksQueryKey,
   useGetDailyMissions, getGetDailyMissionsQueryKey,
@@ -416,10 +416,10 @@ export default function Analytics() {
 
         {/* Charts Section Header */}
         <div>
-          <SectionHeader 
-            icon={BarChart3}
+          <HeroStrip
+            icon={<BarChart3 className="w-6 h-6" />}
             title="Performance Trends"
-            description="Track your mock scores and sectional progress"
+            subtitle="Track your mock scores and sectional progress"
           />
         </div>
 

@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Target, TrendingUp, AlertCircle, CheckCircle2 } from "lucide-react";
 import { STRENGTH_LEVELS, STRENGTH_LEVEL_CYCLE, type StrengthLevel } from "@/lib/constants";
-import { SectionHeader } from "@/components/ui/premium-components";
+import { HeroStrip } from "@/components/ui/premium-components";
 
 type Level = StrengthLevel;
 type Exam = "prelims" | "mains";
@@ -128,31 +128,28 @@ export default function StrengthMap() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className=" rounded-3xl border border-border/70 bg-gradient-to-br from-primary/10 via-background to-background p-5 sm:p-6 shadow-sm flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
-              <Target className="w-4 h-4" />
-              Topic mastery map
+        <HeroStrip
+          icon={<Target className="w-6 h-6" />}
+          title="Strength Map"
+          subtitle="Topic mastery map"
+          actions={
+            <div className="flex gap-1 bg-muted/60 p-1 rounded-2xl border border-border shrink-0">
+              {(["prelims", "mains"] as Exam[]).map((examKey) => (
+                <button
+                  key={examKey}
+                  type="button"
+                  onClick={() => setExam(examKey)}
+                  className={cn(
+                    "px-4 py-2 rounded-xl text-[13px] font-bold transition-all capitalize",
+                    exam === examKey ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {examKey}
+                </button>
+              ))}
             </div>
-            <h2 className="text-3xl font-black tracking-tight">Strength Map</h2>
-            <p className="text-sm text-muted-foreground mt-1">Tag each topic after mocks or revision, then use weak areas to guide your next study block.</p>
-          </div>
-          <div className="flex gap-1 bg-muted/60 p-1 rounded-2xl border border-border shrink-0">
-            {(["prelims", "mains"] as Exam[]).map((examKey) => (
-              <button
-                key={examKey}
-                type="button"
-                onClick={() => setExam(examKey)}
-                className={cn(
-                  "px-4 py-2 rounded-xl text-[13px] font-bold transition-all capitalize",
-                  exam === examKey ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {examKey}
-              </button>
-            ))}
-          </div>
-        </div>
+          }
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <Card className="lg:col-span-2 border-border/70 shadow-sm">

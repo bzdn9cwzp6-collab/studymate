@@ -41,7 +41,7 @@ function AppSidebar() {
             </div>
             {!isCollapsed && (
               <div>
-                <h1 className="font-black text-base tracking-tight text-foreground">StudyMate</h1>
+                <h1 className="font-black text-base tracking-tight text-gradient">StudyMate</h1>
                 <p className="text-[10px] text-muted-foreground font-medium">{user?.planMonth ?? "This Month"}</p>
               </div>
             )}
@@ -129,7 +129,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <Header />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto w-full bg-gradient-to-b from-background to-background/50">
+          <main className="flex-1 overflow-y-auto w-full">
             <div className="p-4 md:p-6 lg:p-8 w-full">
               <div className="mx-auto max-w-7xl animate-in fade-in duration-300">
                 {children}

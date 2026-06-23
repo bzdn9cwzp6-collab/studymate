@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Award, Target, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MOCK_TYPES, EXAM_TYPES, BACKLOG_SUBJECT_OPTIONS } from "@/lib/constants";
+import { HeroStrip } from "@/components/ui/premium-components";
 
 type MockType = typeof MOCK_TYPES[number]["value"];
 
@@ -263,129 +264,130 @@ export default function Mocks() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="rounded-3xl border border-border/70 bg-gradient-to-br from-primary/10 via-background to-background p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Mocks</h1>
-            <p className="text-sm text-muted-foreground mt-1">Track and analyze your mock test performance</p>
-          </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" className="gap-2 shadow-sm" onClick={handleOpenCreate}>
-                <Plus className="w-3.5 h-3.5" /> Add Mock
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader className="pb-4 border-b border-border/50">
-                <DialogTitle className="text-xl font-bold tracking-tight">{editingId ? "Edit Mock Score" : "Add Mock Score"}</DialogTitle>
-                <DialogDescription className="text-muted-foreground text-sm mt-1">Track your mock test performance with detailed analytics</DialogDescription>
-              </DialogHeader>
+        <HeroStrip
+          icon={<BarChart3 className="w-6 h-6" />}
+          title="Mocks"
+          subtitle="Track and analyze your mock test performance"
+          actions={
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="gap-2 shadow-sm" onClick={handleOpenCreate}>
+                  <Plus className="w-3.5 h-3.5" /> Add Mock
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader className="pb-4 border-b border-border/50">
+                  <DialogTitle className="text-xl font-bold tracking-tight">{editingId ? "Edit Mock Score" : "Add Mock Score"}</DialogTitle>
+                  <DialogDescription className="text-muted-foreground text-sm mt-1">Track your mock test performance with detailed analytics</DialogDescription>
+                </DialogHeader>
 
-              <div className="space-y-6 py-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Title</label>
-                    <Input
-                      value={form.title}
-                      onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                      placeholder="e.g. Weekly Full Mock #1"
-                      className="h-10 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Date</label>
-                    <Input type="date" value={form.date} onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))} className="h-10 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Mock Type</label>
-                    <Select value={form.mockType} onValueChange={(v) => setForm((p) => ({ ...p, mockType: v as MockType }))}>
-                      <SelectTrigger className="w-40 h-9 bg-background border-border/60">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="full_mock">Full Mock</SelectItem>
-                        <SelectItem value="sectional">Sectional Mock</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Test Type</label>
-                    <Select value={form.testType} onValueChange={(v) => setForm((p) => ({ ...p, testType: v as TestType }))}>
-                      <SelectTrigger className="w-40 h-9 bg-background border-border/60">
-                        <SelectValue />
-                      </SelectTrigger>
-<SelectContent>
-                        {EXAM_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {form.mockType === "sectional" && (
+                <div className="space-y-6 py-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Subject</label>
-                      <Select value={form.sectionDetails[0]?.subject || form.subject || "reasoning"} onValueChange={(v) => setForm((p) => ({ ...p, subject: v, sectionDetails: [{ ...(p.sectionDetails[0] ?? createSectionDetail(v)), subject: v }] }))}>
-                        <SelectTrigger className="w-44 h-9 bg-background border-border/60">
+                      <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Title</label>
+                      <Input
+                        value={form.title}
+                        onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+                        placeholder="e.g. Weekly Full Mock #1"
+                        className="h-10 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Date</label>
+                      <Input type="date" value={form.date} onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))} className="h-10 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Mock Type</label>
+                      <Select value={form.mockType} onValueChange={(v) => setForm((p) => ({ ...p, mockType: v as MockType }))}>
+                        <SelectTrigger className="w-40 h-9 bg-background border-border/60">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {FULL_MOCK_SUBJECT_OPTIONS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                          <SelectItem value="full_mock">Full Mock</SelectItem>
+                          <SelectItem value="sectional">Sectional Mock</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                  )}
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Test Type</label>
+                      <Select value={form.testType} onValueChange={(v) => setForm((p) => ({ ...p, testType: v as TestType }))}>
+                        <SelectTrigger className="w-40 h-9 bg-background border-border/60">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {EXAM_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {form.mockType === "sectional" && (
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Subject</label>
+                        <Select value={form.sectionDetails[0]?.subject || form.subject || "reasoning"} onValueChange={(v) => setForm((p) => ({ ...p, subject: v, sectionDetails: [{ ...(p.sectionDetails[0] ?? createSectionDetail(v)), subject: v }] }))}>
+                          <SelectTrigger className="w-44 h-9 bg-background border-border/60">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FULL_MOCK_SUBJECT_OPTIONS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-muted/20 rounded-xl border border-border/50 p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-semibold text-foreground">Score Breakdown</h3>
+                      <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-muted/50 px-2 py-1 rounded-full">Performance</span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Total Marks</label>
+                        <Input type="number" min={0} value={form.sectionDetails[0]?.totalMarks ?? 0} onChange={(e) => handleSectionChange(0, "totalMarks", e.target.value)} className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-center font-medium" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider">Correct (+1)</label>
+                        <Input type="number" min={0} value={form.sectionDetails[0]?.correctAnswers ?? 0} onChange={(e) => handleSectionChange(0, "correctAnswers", e.target.value)} className="h-9 bg-background border-emerald-50/50 border-emerald-200/50 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all text-center font-medium text-emerald-700" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-semibold text-red-600 uppercase tracking-wider">Wrong (-0.25)</label>
+                        <Input type="number" min={0} value={form.sectionDetails[0]?.wrongAnswers ?? 0} onChange={(e) => handleSectionChange(0, "wrongAnswers", e.target.value)} className="h-9 bg-background border-red-50/50 border-red-200/50 focus:border-red-400 focus:ring-2 focus:ring-red-100 transition-all text-center font-medium text-red-700" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Skipped</label>
+                        <Input type="number" min={0} value={form.sectionDetails[0]?.skippedQuestions ?? 0} onChange={(e) => handleSectionChange(0, "skippedQuestions", e.target.value)} className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-center font-medium" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Weak Area</label>
+                      <Input value={form.weak} onChange={(e) => setForm((p) => ({ ...p, weak: e.target.value }))} placeholder="e.g. Puzzles" className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Mistake Reason</label>
+                      <Input value={form.mistake} onChange={(e) => setForm((p) => ({ ...p, mistake: e.target.value }))} placeholder="e.g. Silly calculation" className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Improve</label>
+                      <Input value={form.improve} onChange={(e) => setForm((p) => ({ ...p, improve: e.target.value }))} placeholder="e.g. Practice DI daily" className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
+                    </div>
+                  </div>
                 </div>
 
-                <div className="bg-muted/20 rounded-xl border border-border/50 p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-semibold text-foreground">Score Breakdown</h3>
-                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-muted/50 px-2 py-1 rounded-full">Performance</span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Total Marks</label>
-                      <Input type="number" min={0} value={form.sectionDetails[0]?.totalMarks ?? 0} onChange={(e) => handleSectionChange(0, "totalMarks", e.target.value)} className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-center font-medium" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider">Correct (+1)</label>
-                      <Input type="number" min={0} value={form.sectionDetails[0]?.correctAnswers ?? 0} onChange={(e) => handleSectionChange(0, "correctAnswers", e.target.value)} className="h-9 bg-background border-emerald-50/50 border-emerald-200/50 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all text-center font-medium text-emerald-700" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-semibold text-red-600 uppercase tracking-wider">Wrong (-0.25)</label>
-                      <Input type="number" min={0} value={form.sectionDetails[0]?.wrongAnswers ?? 0} onChange={(e) => handleSectionChange(0, "wrongAnswers", e.target.value)} className="h-9 bg-background border-red-50/50 border-red-200/50 focus:border-red-400 focus:ring-2 focus:ring-red-100 transition-all text-center font-medium text-red-700" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Skipped</label>
-                      <Input type="number" min={0} value={form.sectionDetails[0]?.skippedQuestions ?? 0} onChange={(e) => handleSectionChange(0, "skippedQuestions", e.target.value)} className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-center font-medium" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Weak Area</label>
-                    <Input value={form.weak} onChange={(e) => setForm((p) => ({ ...p, weak: e.target.value }))} placeholder="e.g. Puzzles" className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Mistake Reason</label>
-                    <Input value={form.mistake} onChange={(e) => setForm((p) => ({ ...p, mistake: e.target.value }))} placeholder="e.g. Silly calculation" className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Improve</label>
-                    <Input value={form.improve} onChange={(e) => setForm((p) => ({ ...p, improve: e.target.value }))} placeholder="e.g. Practice DI daily" className="h-9 bg-background border-border/60 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all" />
-                  </div>
-                </div>
-              </div>
-
-              <DialogFooter className="pt-4 border-t border-border/50 gap-2">
-                <Button variant="ghost" onClick={() => setDialogOpen(false)} className="h-9 px-4 text-sm font-medium">Cancel</Button>
-                <Button onClick={handleSubmit} disabled={!form.title.trim() || !form.date} className="h-9 px-6 text-sm font-semibold shadow-sm">{editingId ? "Update Mock" : "Save Mock"}</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
+                <DialogFooter className="pt-4 border-t border-border/50 gap-2">
+                  <Button variant="ghost" onClick={() => setDialogOpen(false)} className="h-9 px-4 text-sm font-medium">Cancel</Button>
+                  <Button onClick={handleSubmit} disabled={!form.title.trim() || !form.date} className="h-9 px-6 text-sm font-semibold shadow-sm">{editingId ? "Update Mock" : "Save Mock"}</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          }
+        />
 
         {totalMocks === 0 ? (
           <Card className="border-dashed border-2">

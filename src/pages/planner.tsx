@@ -17,15 +17,17 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Check, ChevronDown, Pencil, X, CalendarDays, Trophy, Plus, CheckCircle2,
+  Check, ChevronDown, Pencil, X, CalendarDays, Trophy, Plus, CheckCircle2, Timer, TrendingUp,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { SectionHeader } from "@/components/ui/premium-components";
+import { HeroStrip, MiniMetric } from "@/components/ui/premium-components";
 import { cn, todayISO, SUBJECT_COLORS, SUBJECT_LABELS } from "@/lib/utils";
 import { SUBJECTS_CONFIG, PREDEFINED_TASKS, PRIORITY_COLORS, BACKLOG_SUBJECT_OPTIONS, type BacklogSubject } from "@/lib/constants";
 import { parseTaskString, countDayTasks } from "@/lib/task-utils";
 
-type PlanTab = "today" | "backlog";
+import { GoalsTab } from "@/components/planner/GoalsTab";
+
+type PlanTab = "today" | "backlog" | "goals";
 
 function getDayProgress(selectedDateEntry: PlanDay | null): { total: number; done: number; pct: number; isStudyDay: boolean } {
   if (!selectedDateEntry) return { total: 0, done: 0, pct: 0, isStudyDay: false };
@@ -202,8 +204,8 @@ export default function Planner() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 p-1 bg-muted/50 rounded-lg w-fit">
-          {(["today", "backlog"] as PlanTab[]).map((t) => (
+        <div className="flex items-center gap-2 p-1 bg-muted/50 rounded-lg w-fit overflow-x-auto max-w-full">
+          {(["today", "backlog", "goals"] as PlanTab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -226,12 +228,27 @@ export default function Planner() {
 
         {tab === "today" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 space-y-6">
+              <div className="grid grid-cols-2 gap-3">
+                <MiniMetric
+                  icon={<CalendarDays className="w-4 h-4" />}
+                  label="Tasks"
+                  value={selectedDateEntry ? countDayTasks(selectedDateEntry).toString() : "0"}
+                  hint="Planned for today"
+                />
+                <MiniMetric
+                  icon={<TrendingUp className="w-4 h-4" />}
+                  label="Progress"
+                  value={selectedDateEntry ? `${getDayProgress(selectedDateEntry).pct}%` : "0%"}
+                  hint="Completion rate"
+                />
+              </div>
+
               <div className="mb-5">
-                <SectionHeader
-                  icon={CalendarDays}
+                <HeroStrip
+                  icon={<CalendarDays className="w-6 h-6" />}
                   title="Today's Plan"
-                  description="Plan your daily tasks and track progress"
+                  subtitle="Plan your daily tasks and track progress"
                 />
               </div>
               {selectedDateEntry ? (
@@ -552,6 +569,7 @@ export default function Planner() {
             )}
           </div>
         )}
+        {tab === "goals" && <GoalsTab />}
       </div>
     </AppLayout>
   );

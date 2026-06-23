@@ -24,12 +24,9 @@ import {
 import { greetingFor, SUBJECT_COLORS } from "@/lib/utils";
 import { SUBJECTS_CONFIG, MOTIVATIONAL_QUOTES, SUBJECT_TO_BACKLOG_MAP, type SubjectKey } from "@/lib/constants";
 import { makeTaskKey, sumTimeLog, getMissionTasks, getTaskStats } from "@/lib/task-utils";
-import { 
-  SectionHeader, 
-  ModernStatCard, 
-  InfoCard 
-} from "@/components/ui/premium-components";
+import { HeroStrip, ModernStatCard, InfoCard } from "@/components/ui/premium-components";
 import { EmptyState } from "@/components/ui/empty-state-new";
+import { GoalWidgets } from "@/components/dashboard/GoalWidgets";
 
 // Old StatCard can be deprecated in favor of ModernStatCard
 // Keeping a simple wrapper for compatibility during transition
@@ -202,34 +199,48 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="rounded-3xl border border-border/70 bg-gradient-to-br from-primary/10 via-background to-background p-5 sm:p-6 shadow-sm">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                <Calendar className="w-4 h-4" />
+      <div className="space-y-8 pb-10">
+        {/* Header/Hero Section */}
+        <div className="relative overflow-hidden rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/5 via-background to-background p-6 sm:p-8 shadow-sm">
+          <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />
+          
+          <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+                <Calendar className="w-3.5 h-3.5" />
                 {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
-                {greetingFor("Student")}
-              </h1>
-              <p className="text-sm text-muted-foreground italic max-w-2xl">"{todayQuote}"</p>
+              
+              <div className="space-y-2">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground">
+                  {greetingFor("Student")}<span className="text-primary">.</span>
+                </h1>
+                <p className="text-base sm:text-lg text-muted-foreground font-medium max-w-2xl">
+                  {todayQuote}
+                </p>
+              </div>
             </div>
-            <Link href="/study">
-              <Button size="default" className="gap-2 rounded-xl shadow-sm hover:shadow-md transition-all">
-                Start Studying <ArrowRight className="w-4 h-4" />
-              </Button>
-            </Link>
+            
+            <div className="flex flex-wrap gap-3">
+              <Link href="/study">
+                <Button size="lg" className="rounded-2xl shadow-lg shadow-primary/20 hover:shadow-xl hover:translate-y-[-2px] transition-all px-8 h-14">
+                  Start Study Session <Sparkles className="ml-2 w-5 h-5" />
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Core Stats Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <ModernStatCard
             icon={Target}
             label="Accuracy"
             value={Math.round(avgAccuracy)}
             unit="%"
             trend={avgAccuracyTrend ? { value: avgAccuracy >= 75 ? 12 : 5, isPositive: true, label: avgAccuracyTrend } : undefined}
+            className="border-none shadow-md bg-white dark:bg-card"
           />
           <ModernStatCard
             icon={Trophy}
@@ -237,201 +248,217 @@ export default function Dashboard() {
             value={readiness}
             unit="%"
             trend={readinessTrend ? { value: readiness >= 70 ? 8 : 3, isPositive: true, label: readinessTrend } : undefined}
+            className="border-none shadow-md bg-white dark:bg-card"
           />
           <ModernStatCard
             icon={TrendingUp}
             label="Predicted"
             value={typeof predictedScore === "number" ? predictedScore : 0}
             unit={typeof predictedScore === "number" ? "marks" : undefined}
+            className="border-none shadow-md bg-white dark:bg-card"
           />
           <ModernStatCard
             icon={Clock}
-            label="Today Logged"
+            label="Today's Time"
             value={todayLoggedMinutes}
             unit="min"
             trend={todayLoggedMinutes >= 120 ? { value: 15, isPositive: true, label: "Focused" } : undefined}
+            className="border-none shadow-md bg-white dark:bg-card"
           />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 space-y-6">
-            <div>
-              <SectionHeader 
-                icon={Zap}
-                title="Today's Tasks"
-                description="Complete your planned work to build momentum"
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+          {/* Main Column */}
+          <div className="xl:col-span-8 space-y-8">
+            <section>
+              <HeroStrip
+                icon={<Zap className="w-6 h-6" />}
+                title="Daily Mission"
+                subtitle="Your personalized study tasks for today"
               />
-            </div>
-            <Card className="shadow-sm overflow-hidden">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <CardTitle className="text-base font-bold">Progress</CardTitle>
-                    <p className="text-[11px] text-muted-foreground mt-1">Check off tasks as you complete them, or uncheck to move them back.</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-muted-foreground">
-                      {taskStats.done}/{taskStats.total || SUBJECTS_CONFIG.length} done
-                    </span>
-                    <div className="w-24">
-                      <Progress value={taskStats.percentage} className="h-2" />
-                    </div>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <TaskList tasks={taskItems} checkedTasks={checkedTasks} onCheck={handleCheck} />
-              </CardContent>
-            </Card>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Card className="shadow-sm">
-                <CardContent className="p-5">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                      <Clock className="w-5 h-5" />
-                    </div>
+              <Card className="border-none shadow-xl bg-white dark:bg-card/50 backdrop-blur-sm overflow-hidden rounded-[2rem] mt-6">
+                <CardHeader className="bg-muted/30 p-6">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
-                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">This week</p>
-                      <p className="text-2xl font-black leading-none">{weeklyHours}<span className="text-sm font-semibold text-muted-foreground ml-1">hours</span></p>
+                      <CardTitle className="text-xl font-bold">Progress Tracking</CardTitle>
+                      <p className="text-sm text-muted-foreground mt-1">Consistency is the key to success.</p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-bold text-foreground">
+                          {taskStats.done}/{taskStats.total || SUBJECTS_CONFIG.length} Completed
+                        </span>
+                        <div className="w-32 bg-muted rounded-full h-3 overflow-hidden">
+                          <div 
+                            className="bg-primary h-full transition-all duration-500" 
+                            style={{ width: `${taskStats.percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                      <Badge variant="secondary" className="rounded-full bg-primary/10 text-primary border-none text-[10px] uppercase tracking-widest font-black">
+                        {taskStats.percentage}% Done
+                      </Badge>
                     </div>
                   </div>
-                  <p className="text-[12px] text-muted-foreground">
-                    {weeklyHours >= 20 ? "You are above the weekly target." : "Target 20+ hours before the week closes."}
-                  </p>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <TaskList tasks={taskItems} checkedTasks={checkedTasks} onCheck={handleCheck} />
                 </CardContent>
               </Card>
-              <Card className="shadow-sm">
-                <CardContent className="p-5">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 flex items-center justify-center">
-                      <Zap className="w-5 h-5" />
+            </section>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card className="border-none shadow-lg bg-indigo-50/50 dark:bg-indigo-950/10 rounded-[1.5rem]">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                      <Clock className="w-6 h-6" />
                     </div>
                     <div>
-                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Consistency</p>
-                      <p className="text-2xl font-black leading-none">{stats?.consistency ?? 0}<span className="text-sm font-semibold text-muted-foreground ml-1">%</span></p>
+                      <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">Weekly Study</p>
+                      <p className="text-3xl font-black">{weeklyHours}<span className="text-sm font-medium ml-1">hours</span></p>
                     </div>
                   </div>
-                  <p className="text-[12px] text-muted-foreground">Open-ended progress across your active study days.</p>
+                  <div className="space-y-3">
+                    <Progress value={Math.min((weeklyHours / 60) * 100, 100)} className="h-2.5 bg-indigo-200 dark:bg-indigo-900/40" />
+                    <p className="text-sm text-indigo-900/60 dark:text-indigo-300/60 font-medium">
+                      {weeklyHours >= 60
+                        ? "🎉 Amazing! You've hit your weekly target."
+                        : `Keep going! ${Math.max(0, 60 - weeklyHours).toFixed(1)}h more to reach target.`}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-none shadow-lg bg-emerald-50/50 dark:bg-emerald-950/10 rounded-[1.5rem]">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                      <Flame className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Consistency</p>
+                      <p className="text-3xl font-black">{stats?.consistency ?? 0}<span className="text-sm font-medium ml-1">%</span></p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+                      <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= ((stats?.consistency ?? 0) / 100) * 7 ? "bg-emerald-500" : "bg-emerald-200 dark:bg-emerald-900/40"}`} />
+                    ))}
+                  </div>
+                  <p className="text-sm text-emerald-900/60 dark:text-emerald-300/60 font-medium mt-3">
+                    Your focus is currently <span className="text-emerald-600 dark:text-emerald-400 font-bold">Excellent</span>.
+                  </p>
                 </CardContent>
               </Card>
             </div>
           </div>
 
-          <div className="lg:col-span-5 space-y-5">
-            <div>
-              <SectionHeader 
-                icon={Target}
-                title="Overview"
-                description="Your daily progress snapshot"
+          {/* Sidebar Column */}
+          <div className="xl:col-span-4 space-y-8">
+            <GoalWidgets />
+
+            <section>
+              <HeroStrip
+                icon={<TrendingUp className="w-6 h-6" />}
+                title="Performance"
+                className="mb-4"
               />
-            </div>
-            <Card className="shadow-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-5">
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Today's Progress</p>
-                  <Badge variant="secondary" className="text-[10px] rounded-full">{taskStats.percentage}%</Badge>
-                </div>
-                <div className="relative inline-flex items-center justify-center w-full">
-                  <svg className="w-36 h-36 -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="42" fill="none" strokeWidth="7" className="stroke-muted" />
-                    <circle
-                      cx="50" cy="50" r="42" fill="none" strokeWidth="7"
-                      className="stroke-primary transition-all duration-700 ease-out"
-                      strokeDasharray={`${2 * Math.PI * 42}`}
-                      strokeDashoffset={`${2 * Math.PI * 42 * (1 - taskStats.percentage / 100)}`}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <div className="absolute text-center">
-                    <p className="text-3xl font-black text-foreground tracking-tight">{taskStats.percentage}%</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5 font-semibold uppercase tracking-wide">complete</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 mt-6 pt-5 border-t border-border/50">
-                  <div className="rounded-2xl bg-muted/40 p-3 text-center">
-                    <p className="text-lg font-black">{stats?.fullMocks ?? 0}</p>
-                    <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide">Full Mocks</p>
-                  </div>
-                  <div className="rounded-2xl bg-muted/40 p-3 text-center">
-                    <p className="text-lg font-black">{stats?.sectionals ?? 0}</p>
-                    <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide">Sectionals</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-sm">
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Strength Map</p>
-                  <Target className="w-4 h-4 text-muted-foreground" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {strengthSummary.map((item) => (
-                    <div key={item.key} className="rounded-2xl border border-border/60 bg-muted/20 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-[12px] font-semibold text-foreground truncate">{item.label}</p>
-                        <span className={`w-2 h-2 rounded-full ${item.score >= 75 ? "bg-emerald-500" : item.score >= 50 ? "bg-amber-500" : "bg-red-500"}`} />
+              <div className="space-y-4">
+                <Card className="border-none shadow-lg bg-white dark:bg-card/50 rounded-3xl overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <p className="text-xs font-black text-muted-foreground uppercase tracking-widest">Mastery Level</p>
+                      <Badge variant="outline" className="rounded-full px-3 text-[10px]">{taskStats.percentage}%</Badge>
+                    </div>
+                    
+                    <div className="flex flex-col items-center">
+                      <div className="relative inline-flex items-center justify-center">
+                        <svg className="w-40 h-40 -rotate-90" viewBox="0 0 100 100">
+                          <circle cx="50" cy="50" r="44" fill="none" strokeWidth="8" className="stroke-muted/40" />
+                          <circle
+                            cx="50" cy="50" r="44" fill="none" strokeWidth="8"
+                            className="stroke-primary transition-all duration-1000 ease-in-out"
+                            strokeDasharray={`${2 * Math.PI * 44}`}
+                            strokeDashoffset={`${2 * Math.PI * 44 * (1 - taskStats.percentage / 100)}`}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <div className="absolute text-center">
+                          <p className="text-4xl font-black text-foreground tracking-tighter">{taskStats.percentage}%</p>
+                          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Mastery</p>
+                        </div>
                       </div>
-                      <p className="text-2xl font-black mt-2">{item.score > 0 ? `${item.score}%` : "—"}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{item.weak} needs attention</p>
-                    </div>
-                  ))}
-                </div>
-                {focusText && (
-                  <p className="rounded-2xl bg-primary/5 dark:bg-primary/10 border border-primary/10 p-3 text-[12px] text-muted-foreground leading-relaxed">
-                    <span className="font-semibold text-foreground">Focus:</span> {focusText}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
 
-            <Card className="shadow-sm">
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Performance</p>
-                  <FileText className="w-4 h-4 text-muted-foreground" />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">Total Mocks</p>
-                    <p className="text-2xl font-black text-foreground leading-none">
-                      {(stats?.fullMocks ?? 0) + (stats?.sectionals ?? 0)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">Best Score</p>
-                    <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-none">
-                      {stats?.bestScore ?? "—"}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {(mission?.backlogs ?? 0) > 0 && (
-              <Card className="border-destructive/20 bg-destructive/[0.03] dark:bg-destructive/10 shadow-sm">
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-2xl bg-destructive/10 flex items-center justify-center shrink-0">
-                      <AlertCircle className="w-4 h-4 text-destructive" />
+                      <div className="grid grid-cols-2 gap-4 w-full mt-8">
+                        <div className="bg-muted/30 rounded-2xl p-4 text-center">
+                          <p className="text-xl font-black">{stats?.fullMocks ?? 0}</p>
+                          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide">Full Mocks</p>
+                        </div>
+                        <div className="bg-muted/30 rounded-2xl p-4 text-center">
+                          <p className="text-xl font-black">{stats?.sectionals ?? 0}</p>
+                          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide">Sectionals</p>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-foreground">
-                        {mission!.backlogs} pending backlog{mission!.backlogs! > 1 ? "s" : ""}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Recover these before they pile up.</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-none shadow-lg bg-white dark:bg-card/50 rounded-3xl">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-5">
+                      <p className="text-xs font-black text-muted-foreground uppercase tracking-widest">Strength Map</p>
+                      <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                        <Target className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3">
+                      {strengthSummary.slice(0, 4).map((item) => (
+                        <div key={item.key} className="flex items-center justify-between p-3 rounded-2xl bg-muted/20 border border-border/40">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-2 h-2 rounded-full ${item.score >= 75 ? "bg-emerald-500" : item.score >= 50 ? "bg-amber-500" : "bg-red-500"}`} />
+                            <span className="text-sm font-bold">{item.label}</span>
+                          </div>
+                          <span className="text-sm font-black">{item.score > 0 ? `${item.score}%` : "—"}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {focusText && (
+                      <div className="mt-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30">
+                        <div className="flex items-center gap-2 mb-2 text-amber-700 dark:text-amber-400">
+                          <Lightbulb className="w-4 h-4" />
+                          <span className="text-xs font-black uppercase tracking-widest">Today's Focus</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+                          {focusText}
+                        </p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {(mission?.backlogs ?? 0) > 0 && (
+                  <Card className="border-none shadow-lg bg-red-50 dark:bg-red-950/20 rounded-3xl">
+                    <CardContent className="p-5">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-2xl bg-red-500 text-white flex items-center justify-center shadow-lg shadow-red-500/20">
+                          <AlertCircle className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-widest">Backlogs</p>
+                          <p className="text-2xl font-black">{mission.backlogs} Pending</p>
+                        </div>
+                      </div>
                       <Link href="/planner">
-                        <button className="text-[11px] text-primary font-bold mt-2 hover:underline">
-                          Recover now →
-                        </button>
+                        <Button variant="ghost" className="w-full mt-4 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 text-xs font-bold uppercase tracking-widest">
+                          Clear Backlogs <ArrowRight className="ml-2 w-4 h-4" />
+                        </Button>
                       </Link>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </section>
           </div>
         </div>
       </div>

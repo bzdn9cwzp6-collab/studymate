@@ -834,11 +834,14 @@ export async function dbGetStats(): Promise<StudyStats> {
   const daysSpent = studyDays.length;
   const hoursSpent = Math.round((studyDays.reduce((sum, m) => sum + sumTimeLog(m.timeLog), 0) / 60) * 10) / 10;
 
+  // Week runs Monday -> next Monday. Compute start of current week (Monday 00:00).
   const now = new Date();
-  const weekAgo = new Date(now);
-  weekAgo.setDate(now.getDate() - 7);
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dow = weekStart.getDay(); // 0=Sun..6=Sat
+  const daysSinceMonday = (dow + 6) % 7; // Mon->0, Sun->6
+  weekStart.setDate(weekStart.getDate() - daysSinceMonday);
   const weeklyMinutes = studyDays
-    .filter((m) => new Date(m.date) >= weekAgo)
+    .filter((m) => new Date(m.date) >= weekStart)
     .reduce((sum, m) => sum + sumTimeLog(m.timeLog), 0);
 
   let streak = 0;
@@ -1005,20 +1008,21 @@ export async function dbGetGoals(): Promise<Goal[]> {
  * @param input - Goal data
  * @returns The created goal
  */
-/**
- * Creates a new goal.
- * @param input - Goal data
- * @returns The created goal
- */
 export async function dbCreateGoal(input: GoalInput): Promise<Goal> {
   const db = readDb();
+  const now = new Date().toISOString();
   const goal: Goal = {
     id: nextId(db, "goal"),
-    targetType: input.targetType,
     title: input.title,
-    targetValue: input.targetValue,
-    expectedDate: input.expectedDate ?? null,
-    createdAt: new Date().toISOString(),
+    category: input.category,
+    targetDate: input.targetDate ?? null,
+    priority: input.priority,
+    description: input.description ?? null,
+    motivation: input.motivation ?? null,
+    status: input.status,
+    milestones: [],
+    createdAt: now,
+    updatedAt: now,
   };
   db.goals.push(goal);
   writeDb(db);
@@ -1035,11 +1039,217 @@ export async function dbUpdateGoal(id: number, input: GoalInput): Promise<Goal> 
   const db = readDb();
   const goal = db.goals.find((g) => g.id === id);
   if (!goal) throw new Error(`Goal #${id} not found`);
+  
   goal.title = input.title;
-  goal.targetValue = input.targetValue;
-  if (input.expectedDate !== undefined) goal.expectedDate = input.expectedDate ?? null;
+  goal.category = input.category;
+  goal.targetDate = input.targetDate ?? null;
+  goal.priority = input.priority;
+  goal.description = input.description ?? null;
+  goal.motivation = input.motivation ?? null;
+  goal.status = input.status;
+  goal.updatedAt = new Date().toISOString();
+  
   writeDb(db);
   return settle(goal);
+}
+
+/**
+ * Adds a milestone to a goal.
+ */
+export async function dbAddMilestone(goalId: number, input: MilestoneInput): Promise<Goal> {
+  const db = readDb();
+  const goal = db.goals.find((g) => g.id === goalId);
+  if (!goal) throw new Error(`Goal #${goalId} not found`);
+
+  const milestone: Milestone = {
+    id: Math.random().toString(36).substring(2, 9),
+    title: input.title,
+    type: input.type,
+    targetValue: input.targetValue,
+    currentProgress: 0,
+    unit: input.unit,
+    completed: false,
+    lastUpdated: new Date().toISOString(),
+  };
+
+  goal.milestones.push(milestone);
+  goal.updatedAt = new Date().toISOString();
+  
+  // Recalculate progress immediately for certain types
+  await updateGoalProgress(goal, db);
+  
+  writeDb(db);
+  return settle(goal);
+}
+
+/**
+ * Updates an existing milestone.
+ */
+export async function dbUpdateMilestone(goalId: number, milestoneId: string, input: Partial<MilestoneInput>): Promise<Goal> {
+  const db = readDb();
+  const goal = db.goals.find((g) => g.id === goalId);
+  if (!goal) throw new Error(`Goal #${goalId} not found`);
+
+  const milestone = goal.milestones.find(m => m.id === milestoneId);
+  if (!milestone) throw new Error(`Milestone #${milestoneId} not found`);
+
+  if (input.title !== undefined) milestone.title = input.title;
+  if (input.type !== undefined) milestone.type = input.type;
+  if (input.targetValue !== undefined) milestone.targetValue = input.targetValue;
+  if (input.unit !== undefined) milestone.unit = input.unit;
+
+  goal.updatedAt = new Date().toISOString();
+  await updateGoalProgress(goal, db);
+  
+  writeDb(db);
+  return settle(goal);
+}
+
+/**
+ * Deletes a milestone.
+ */
+export async function dbDeleteMilestone(goalId: number, milestoneId: string): Promise<Goal> {
+  const db = readDb();
+  const goal = db.goals.find((g) => g.id === goalId);
+  if (!goal) throw new Error(`Goal #${goalId} not found`);
+
+  goal.milestones = goal.milestones.filter(m => m.id !== milestoneId);
+  goal.updatedAt = new Date().toISOString();
+  
+  writeDb(db);
+  return settle(goal);
+}
+
+/**
+ * Updates goal progress based on existing study data and mocks.
+ */
+async function updateGoalProgress(goal: Goal, db: Db) {
+  const now = new Date();
+  const today = todayISO();
+  
+  for (const ms of goal.milestones) {
+    if (ms.completed && ms.type !== 'StudyHours' && ms.type !== 'WeeklyStudy') continue;
+
+    switch (ms.type) {
+      case 'StudyHours': {
+        // Daily study hours from today's mission
+        const mission = db.dailyMissions.find(m => m.date === today && m.submitted);
+        if (mission && mission.timeLog) {
+          const totalMinutes = sumTimeLog(mission.timeLog);
+          ms.currentProgress = Math.round((totalMinutes / 60) * 10) / 10;
+        } else {
+          ms.currentProgress = 0;
+        }
+        break;
+      }
+      case 'WeeklyStudy': {
+        // Weekly study hours from Monday to Sunday
+        const dayOfWeek = now.getDay() === 0 ? 7 : now.getDay();
+        const monday = addDays(today, 1 - dayOfWeek);
+        const sunday = addDays(monday, 6);
+        
+        const weekMissions = db.dailyMissions.filter(m => m.date >= monday && m.date <= sunday && m.submitted);
+        const totalMinutes = weekMissions.reduce((sum, m) => sum + sumTimeLog(m.timeLog), 0);
+        ms.currentProgress = Math.round((totalMinutes / 60) * 10) / 10;
+        break;
+      }
+      case 'MockScore': {
+        // Best mock score
+        const bestScore = db.mocks.reduce((max, m) => Math.max(max, m.score || 0), 0);
+        ms.currentProgress = bestScore;
+        break;
+      }
+      case 'Accuracy': {
+        // Average accuracy from all mocks
+        const mocksWithAccuracy = db.mocks.filter(m => m.accuracy !== undefined && m.accuracy !== null);
+        if (mocksWithAccuracy.length > 0) {
+          const avgAccuracy = mocksWithAccuracy.reduce((sum, m) => sum + (m.accuracy || 0), 0) / mocksWithAccuracy.length;
+          ms.currentProgress = Math.round(avgAccuracy * 10) / 10;
+        }
+        break;
+      }
+      case 'MocksAttempted': {
+        ms.currentProgress = db.mocks.length;
+        break;
+      }
+    }
+    
+    if (ms.currentProgress >= ms.targetValue) {
+      ms.completed = true;
+    } else {
+      ms.completed = false;
+    }
+    ms.lastUpdated = new Date().toISOString();
+  }
+}
+
+/**
+ * Trigger update of all active goals.
+ */
+export async function dbRefreshAllGoals(): Promise<Goal[]> {
+  const db = readDb();
+  for (const goal of db.goals) {
+    if (goal.status === 'Active') {
+      await updateGoalProgress(goal, db);
+    }
+  }
+  writeDb(db);
+  return settle(db.goals);
+}
+
+/**
+ * Generates the weekly summary.
+ */
+export async function dbGetWeeklyGoalSummary(): Promise<WeeklyGoalSummary | null> {
+  const db = readDb();
+  const now = new Date();
+  const dayOfWeek = now.getDay() === 0 ? 7 : now.getDay();
+  const monday = addDays(todayISO(), 1 - dayOfWeek);
+  const sunday = addDays(monday, 6);
+
+  const weekMissions = db.dailyMissions.filter(m => m.date >= monday && m.date <= sunday && m.submitted);
+  if (weekMissions.length === 0) return null;
+
+  const totalMinutes = weekMissions.reduce((sum, m) => sum + sumTimeLog(m.timeLog), 0);
+  const totalHours = Math.round((totalMinutes / 60) * 10) / 10;
+  const weekMocks = db.mocks.filter(m => m.date >= monday && m.date <= sunday);
+  
+  const bestScore = weekMocks.reduce((max, m) => Math.max(max, m.score || 0), 0);
+  const avgAccuracy = weekMocks.length > 0 
+    ? weekMocks.reduce((sum, m) => sum + (m.accuracy || 0), 0) / weekMocks.length 
+    : 0;
+
+  // Goals achieved/missed this week (based on milestones updated this week)
+  const achieved: string[] = [];
+  const missed: string[] = [];
+
+  for (const goal of db.goals) {
+    for (const ms of goal.milestones) {
+      if (ms.lastUpdated && ms.lastUpdated >= monday) {
+        if (ms.completed) achieved.push(`${goal.title}: ${ms.title}`);
+        else if (ms.type === 'WeeklyStudy' || ms.type === 'StudyHours') {
+            // Only count time-based milestones as missed if the week/day passed
+            // For simplicity, let's just track current state
+        }
+      }
+    }
+  }
+
+  return settle({
+    id: nextId(db, "weeklyReport"), // Reusing weeklyReport ID counter
+    weekStartDate: monday,
+    weekEndDate: sunday,
+    totalHours,
+    avgDailyHours: Math.round((totalHours / 7) * 10) / 10,
+    sessionCount: weekMissions.length,
+    mocksAttempted: weekMocks.length,
+    bestMockScore: bestScore,
+    avgAccuracy: Math.round(avgAccuracy * 10) / 10,
+    goalCompletionRate: achieved.length > 0 ? Math.round((achieved.length / (achieved.length + missed.length || 1)) * 100) : 0,
+    goalsAchieved: achieved,
+    goalsMissed: missed,
+    generatedAt: new Date().toISOString(),
+  });
 }
 
 /**

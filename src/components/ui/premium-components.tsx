@@ -9,6 +9,65 @@ import { LucideIcon, ArrowUp, ArrowDown } from "lucide-react";
 import { Card, CardContent } from "./card";
 import { Badge } from "./badge";
 
+export function MiniMetric({
+  icon, label, value, hint,
+}: { icon: React.ReactNode; label: string; value: string; hint: string }) {
+  return (
+    <Card className="border-border/60 hover:shadow-md transition-shadow">
+      <CardContent className="p-4">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+            {icon}
+          </span>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+        </div>
+        <p className="text-2xl font-black tabular-nums leading-none">{value}</p>
+        <p className="text-[11px] text-muted-foreground mt-1.5 truncate">{hint}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function HeroStrip({
+  icon,
+  title,
+  subtitle,
+  actions,
+  className,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("relative overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-primary/10 via-background to-background p-5 sm:p-6", className)}>
+      <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+            {icon}
+          </div>
+          <div>
+            {subtitle && (
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {subtitle}
+              </p>
+            )}
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{title}</h1>
+          </div>
+        </div>
+        {actions && (
+          <div className="flex flex-wrap gap-2">
+            {actions}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Section Header
  * Displays a section title with optional icon and description

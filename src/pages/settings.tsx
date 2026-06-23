@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { Settings, Trash2, RefreshCw, AlertTriangle } from "lucide-react";
 import { useResetAllData } from "@/api-client";
-import { SectionHeader } from "@/components/ui/premium-components";
+import { HeroStrip } from "@/components/ui/premium-components";
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
@@ -40,15 +40,11 @@ onError: () => {
   return (
     <AppLayout>
       <div className="space-y-6 max-w-4xl">
-        <div className="rounded-3xl border border-border/70 bg-gradient-to-br from-primary/10 via-background to-background p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <Settings className="w-5 h-5 text-primary" />
-            </div>
-            <h1 className="text-3xl font-black tracking-tight text-foreground">Settings</h1>
-          </div>
-          <p className="text-sm text-muted-foreground">Manage your app preferences and data</p>
-        </div>
+        <HeroStrip
+          icon={<Settings className="w-6 h-6" />}
+          title="Settings"
+          subtitle="Manage your app preferences and data"
+        />
 
         <div className="space-y-4">
           <Card className="border-border/60 shadow-sm">

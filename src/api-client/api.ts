@@ -47,8 +47,9 @@ import type {
   StudyPlanInput,
   StudyStats,
   SubmitMissionInput,
-  User,
-  WeeklyReport,
+  Milestone,
+  MilestoneInput,
+  WeeklyGoalSummary,
 } from './api.schemas';
 
 /**
@@ -87,6 +88,11 @@ import {
   dbCreateGoal,
   dbUpdateGoal,
   dbDeleteGoal,
+  dbAddMilestone,
+  dbUpdateMilestone,
+  dbDeleteMilestone,
+  dbRefreshAllGoals,
+  dbGetWeeklyGoalSummary,
   dbReset,
 } from './local-store';
 
@@ -568,6 +574,66 @@ export const useDeleteGoal = <TError = ErrorType<unknown>, TContext = unknown>(
   });
 };
 
+export const addMilestone = ({ goalId, data }: { goalId: number; data: MilestoneInput }) => dbAddMilestone(goalId, data);
+
+export const useAddMilestone = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof addMilestone>>, TError, { goalId: number; data: MilestoneInput }, TContext> }
+): UseMutationResult<Awaited<ReturnType<typeof addMilestone>>, TError, { goalId: number; data: MilestoneInput }, TContext> => {
+  return useMutation({
+    mutationFn: ({ goalId, data }) => addMilestone({ goalId, data }),
+    ...options?.mutation,
+  });
+};
+
+export const updateMilestone = ({ goalId, milestoneId, data }: { goalId: number; milestoneId: string; data: Partial<MilestoneInput> }) => dbUpdateMilestone(goalId, milestoneId, data);
+
+export const useUpdateMilestone = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof updateMilestone>>, TError, { goalId: number; milestoneId: string; data: Partial<MilestoneInput> }, TContext> }
+): UseMutationResult<Awaited<ReturnType<typeof updateMilestone>>, TError, { goalId: number; milestoneId: string; data: Partial<MilestoneInput> }, TContext> => {
+  return useMutation({
+    mutationFn: ({ goalId, milestoneId, data }) => updateMilestone({ goalId, milestoneId, data }),
+    ...options?.mutation,
+  });
+};
+
+export const deleteMilestone = ({ goalId, milestoneId }: { goalId: number; milestoneId: string }) => dbDeleteMilestone(goalId, milestoneId);
+
+export const useDeleteMilestone = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteMilestone>>, TError, { goalId: number; milestoneId: string }, TContext> }
+): UseMutationResult<Awaited<ReturnType<typeof deleteMilestone>>, TError, { goalId: number; milestoneId: string }, TContext> => {
+  return useMutation({
+    mutationFn: ({ goalId, milestoneId }) => deleteMilestone({ goalId, milestoneId }),
+    ...options?.mutation,
+  });
+};
+
+export const refreshAllGoals = () => dbRefreshAllGoals();
+
+export const useRefreshAllGoals = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof refreshAllGoals>>, TError, void, TContext> }
+): UseMutationResult<Awaited<ReturnType<typeof refreshAllGoals>>, TError, void, TContext> => {
+  return useMutation({
+    mutationFn: () => refreshAllGoals(),
+    ...options?.mutation,
+  });
+};
+
+export const getGetWeeklyGoalSummaryQueryKey = () => ['local', 'weekly-goal-summary'] as const;
+
+export const getWeeklyGoalSummary = dbGetWeeklyGoalSummary;
+
+export function useGetWeeklyGoalSummary<TData = Awaited<ReturnType<typeof getWeeklyGoalSummary>>, TError = ErrorType<unknown>>(
+  options?: { query?: UseQueryOptions<Awaited<ReturnType<typeof getWeeklyGoalSummary>>, TError, TData> }
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryKey = options?.query?.queryKey ?? getGetWeeklyGoalSummaryQueryKey();
+  const query = useQuery({
+    queryKey,
+    queryFn: getWeeklyGoalSummary,
+    ...options?.query,
+  }) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  return { ...query, queryKey };
+}
+
 // Re-exported only so type-only imports of these schema types continue to
 // resolve through "@/api-client" exactly as before.
 export type {
@@ -585,6 +651,8 @@ export type {
   StudyStats,
   User,
   WeeklyReport,
+  Milestone,
+  WeeklyGoalSummary,
 };
 
 // ---------------------------------------------------------------------------
