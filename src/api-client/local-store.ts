@@ -10,6 +10,8 @@
 import type {
   Backlog,
   BacklogInput,
+  BacklogPriority,
+  BacklogSubject,
   DailyMission,
   DailyMissionInput,
   DeleteResult,
@@ -32,9 +34,13 @@ import type {
   TimeLog,
   User,
   WeeklyReport,
+  Milestone,
+  MilestoneInput,
+  WeeklyGoalSummary,
 } from "./api.schemas";
+import { SUBJECT_TO_BACKLOG_MAP, type SubjectKey } from "@/lib/constants";
 
-const STORAGE_KEY = "study-planner:db:v1";
+const STORAGE_KEY = "study-mate:db:v1";
 
 interface Db {
   user: User;
@@ -60,6 +66,58 @@ function addDays(dateStr: string, days: number): string {
   const d = new Date(dateStr);
   d.setDate(d.getDate() + days);
   return d.toISOString().split("T")[0];
+}
+
+function parseTaskString(taskString: string | null | undefined): string[] {
+  if (!taskString) return [];
+  return taskString
+    .split(/;|,/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function createBacklogIfMissing(
+  db: Db,
+  missedTask: string,
+  subject: BacklogSubject,
+  priority: BacklogPriority,
+  date: string
+): void {
+  const exists = db.backlogs.some((b) =>
+    !b.resolved &&
+    b.missedTask === missedTask &&
+    b.subject === subject &&
+    b.date === date
+  );
+  if (exists) return;
+
+  db.backlogs.push({
+    id: nextId(db, "backlog"),
+    missedTask,
+    subject,
+    priority,
+    date,
+    resolved: false,
+  });
+}
+
+function rolloverPendingTasks(db: Db): void {
+  const today = todayISO();
+  db.dailyMissions
+    .filter((mission) => mission.date < today && mission.tasks)
+    .forEach((mission) => {
+      const doneKeys = new Set(mission.doneTasks ?? []);
+      Object.entries(mission.tasks ?? {}).forEach(([subject, raw]) => {
+        if (!raw) return;
+        parseTaskString(raw).forEach((item) => {
+          const taskKey = `${subject}|||${item}`;
+          if (!doneKeys.has(taskKey)) {
+            const backlogSubject = SUBJECT_TO_BACKLOG_MAP[subject as SubjectKey] ?? "reasoning";
+            createBacklogIfMissing(db, item, backlogSubject, "high", mission.date);
+          }
+        });
+      });
+    });
 }
 
 const REASONING_PRELIMS_TOPICS = [
@@ -415,6 +473,7 @@ function isStudyDay(mission: DailyMission): boolean {
 }
 
 function getOrCreateTodayMission(db: Db): DailyMission {
+  rolloverPendingTasks(db);
   const date = todayISO();
   let mission = db.dailyMissions.find((m) => m.date === date);
   if (!mission) {
@@ -431,6 +490,8 @@ function getOrCreateTodayMission(db: Db): DailyMission {
       backlogs: db.backlogs.filter((b) => !b.resolved).length,
     };
     db.dailyMissions.push(mission);
+  } else {
+    mission.backlogs = db.backlogs.filter((b) => !b.resolved).length;
   }
   return mission;
 }
@@ -832,9 +893,11 @@ export async function dbUpdateSelfRating(rating: number): Promise<Progress> {
  */
 export async function dbGetStats(): Promise<StudyStats> {
   const db = readDb();
-  const studyDays = db.dailyMissions.filter(isStudyDay);
-  const daysSpent = studyDays.length;
-  const hoursSpent = Math.round((studyDays.reduce((sum, m) => sum + sumTimeLog(m.timeLog), 0) / 60) * 10) / 10;
+  // Count days where user logged any time (minutes > 0)
+  const daysWithTime = db.dailyMissions.filter((m) => sumTimeLog(m.timeLog) > 0);
+  const daysSpent = daysWithTime.length;
+  const totalMinutesAll = db.dailyMissions.reduce((sum, m) => sum + sumTimeLog(m.timeLog), 0);
+  const hoursSpent = Math.round((totalMinutesAll / 60) * 10) / 10;
 
   // Week runs Monday -> next Monday. Compute start of current week (Monday 00:00).
   const now = new Date();
@@ -842,7 +905,7 @@ export async function dbGetStats(): Promise<StudyStats> {
   const dow = weekStart.getDay(); // 0=Sun..6=Sat
   const daysSinceMonday = (dow + 6) % 7; // Mon->0, Sun->6
   weekStart.setDate(weekStart.getDate() - daysSinceMonday);
-  const weeklyMinutes = studyDays
+  const weeklyMinutes = db.dailyMissions
     .filter((m) => new Date(m.date) >= weekStart)
     .reduce((sum, m) => sum + sumTimeLog(m.timeLog), 0);
 

@@ -6,7 +6,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   useGetStats, getGetStatsQueryKey,
   useGetDailyMission, getGetDailyMissionQueryKey,
@@ -14,17 +13,19 @@ import {
   useCreateDailyMission,
   useGetBacklogs, getGetBacklogsQueryKey,
   useCreateBacklog,
+  useGetMocks, getGetMocksQueryKey,
   type DailyMission,
 } from "@/api-client";
+import { formatStopwatch } from "@/lib/time-utils";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Clock, Zap, Calendar, Trophy, Target, ArrowRight, AlertCircle,
-  FileText, TrendingUp, BookOpen, CheckCircle2, Circle, Flame, Sparkles, Lightbulb,
+  TrendingUp, BookOpen, CheckCircle2, Circle, Flame, Sparkles, Lightbulb,
 } from "lucide-react";
 import { greetingFor, SUBJECT_COLORS } from "@/lib/utils";
 import { SUBJECTS_CONFIG, MOTIVATIONAL_QUOTES, SUBJECT_TO_BACKLOG_MAP, type SubjectKey } from "@/lib/constants";
-import { makeTaskKey, sumTimeLog, getMissionTasks, getTaskStats } from "@/lib/task-utils";
-import { HeroStrip, ModernStatCard, InfoCard } from "@/components/ui/premium-components";
+import { makeTaskKey, getMissionTasks, getTaskStats } from "@/lib/task-utils";
+import { HeroStrip, ModernStatCard } from "@/components/ui/premium-components";
 import { EmptyState } from "@/components/ui/empty-state-new";
 import { GoalWidgets } from "@/components/dashboard/GoalWidgets";
 
@@ -108,6 +109,48 @@ function TaskList({
   );
 }
 
+function TodayMocks() {
+  const { data: mocks } = useGetMocks({ query: { queryKey: getGetMocksQueryKey() } });
+  const today = new Date().toISOString().split("T")[0];
+  const todays = (mocks ?? []).filter((m) => m.date === today);
+  const fullCount = todays.filter((m) => m.mockType === "full_mock").length;
+  const sectionalCount = todays.filter((m) => m.mockType === "sectional").length;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-muted/30 rounded-2xl p-4 text-center">
+          <p className="text-xl font-black">{fullCount}</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide">Full Mocks</p>
+        </div>
+        <div className="bg-muted/30 rounded-2xl p-4 text-center">
+          <p className="text-xl font-black">{sectionalCount}</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide">Sectionals</p>
+        </div>
+      </div>
+
+      {todays.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No mocks recorded for today.</p>
+      ) : (
+        <div className="space-y-2">
+          {todays.map((m) => (
+            <div key={m.id} className="flex items-center justify-between p-3 rounded-xl border border-border/50 bg-background">
+              <div>
+                <p className="font-semibold">{m.title || (m.mockType === "full_mock" ? "Full Mock" : "Sectional")}</p>
+                <p className="text-[11px] text-muted-foreground">{m.mockType === "sectional" ? (m.subject ?? "") : "Full mock"}</p>
+              </div>
+              <div className="text-right">
+                <p className="font-black">{m.score ?? "—"}</p>
+                <p className="text-xs text-muted-foreground">{m.totalMarks ?? "—"} pts</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const { data: stats } = useGetStats({ query: { queryKey: getGetStatsQueryKey() } });
@@ -116,6 +159,7 @@ export default function Dashboard() {
 
   const saveMission = useCreateDailyMission();
   const createBacklog = useCreateBacklog();
+  const { data: backlogs } = useGetBacklogs({ query: { queryKey: getGetBacklogsQueryKey() } });
   const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>({});
   const todayQuote = MOTIVATIONAL_QUOTES[new Date().getDate() % MOTIVATIONAL_QUOTES.length];
 
@@ -140,8 +184,13 @@ export default function Dashboard() {
           const taskKey = makeTaskKey(s.key, item);
           if (!doneKeys.has(taskKey)) {
             createBacklog.mutate(
-              { data: { missedTask: item, subject: SUBJECT_TO_BACKLOG_MAP[s.key], priority: "medium", date: new Date().toISOString().split("T")[0] } },
-              { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetBacklogsQueryKey() }) }
+              { data: { missedTask: item, subject: SUBJECT_TO_BACKLOG_MAP[s.key], priority: "high", date: new Date().toISOString().split("T")[0] } },
+              {
+                onSuccess: () => {
+                  queryClient.invalidateQueries({ queryKey: getGetBacklogsQueryKey() });
+                  queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+                },
+              }
             );
           }
         });
@@ -169,7 +218,11 @@ export default function Dashboard() {
   const taskItems = useMemo(() => getMissionTasks(mission, false), [mission?.tasks]);
   const avgAccuracy = stats?.avgAccuracy ?? stats?.accuracy ?? 0;
   const predictedScore = stats?.predictedScore ?? "—";
-  const todayLoggedMinutes = sumTimeLog(mission?.timeLog);
+  // derive today's logged seconds from per-task time log (taskTimeLog stores seconds)
+  const todayLoggedSeconds = useMemo(() => {
+    if (!mission?.taskTimeLog) return 0;
+    return Object.values(mission.taskTimeLog).reduce((sum, v) => sum + (v ?? 0), 0);
+  }, [mission?.taskTimeLog]);
   const weeklyHours = stats?.weeklyHours ?? 0;
   const avgAccuracyTrend = avgAccuracy >= 75 ? "Strong" : avgAccuracy >= 60 ? "Steady" : undefined;
   const readiness = stats?.examReadiness ?? 0;
@@ -260,9 +313,9 @@ export default function Dashboard() {
           <ModernStatCard
             icon={Clock}
             label="Today's Time"
-            value={todayLoggedMinutes}
-            unit="min"
-            trend={todayLoggedMinutes >= 120 ? { value: 15, isPositive: true, label: "Focused" } : undefined}
+            value={typeof todayLoggedSeconds === "number" ? formatStopwatch(todayLoggedSeconds) : "00:00:00"}
+            unit={undefined}
+            trend={todayLoggedSeconds >= 120 * 60 ? { value: 15, isPositive: true, label: "Focused" } : undefined}
             className="border-none shadow-md bg-white dark:bg-card"
           />
         </div>
@@ -356,51 +409,53 @@ export default function Dashboard() {
 
           {/* Sidebar Column */}
           <div className="xl:col-span-4 space-y-8">
+                {(backlogs?.length ?? 0) > 0 && (
+                  <Card className="border-none shadow-lg bg-red-50 dark:bg-red-950/20 rounded-3xl">
+                    <CardContent className="p-5">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-2xl bg-red-500 text-white flex items-center justify-center shadow-lg shadow-red-500/20">
+                          <AlertCircle className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-widest">Backlogs</p>
+                          <p className="text-2xl font-black">{backlogs?.length ?? 0} Pending</p>
+                        </div>
+                      </div>
+                      <div className="mt-5 space-y-3">
+                        {backlogs?.slice(0, 3).map((bl) => (
+                          <div key={bl.id} className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/80 dark:bg-card/80 border border-border/60">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-foreground truncate">{bl.missedTask}</p>
+                              <p className="text-[11px] text-muted-foreground mt-1 capitalize">
+                                {bl.subject.replace("_", " ")} · {new Date(bl.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                              </p>
+                            </div>
+                            <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full ${bl.priority === "high" ? "bg-red-500/10 text-red-700" : bl.priority === "medium" ? "bg-amber-500/10 text-amber-700" : "bg-green-500/10 text-green-700"}`}>
+                              {bl.priority}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <Link href="/planner">
+                        <Button variant="ghost" className="w-full mt-4 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 text-xs font-bold uppercase tracking-widest">
+                          View All Backlogs <ArrowRight className="ml-2 w-4 h-4" />
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                )}
             <GoalWidgets />
 
             <section>
-              <HeroStrip
-                icon={<TrendingUp className="w-6 h-6" />}
-                title="Performance"
-                className="mb-4"
-              />
+          
               <div className="space-y-4">
                 <Card className="border-none shadow-lg bg-white dark:bg-card/50 rounded-3xl overflow-hidden">
                   <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-6">
-                      <p className="text-xs font-black text-muted-foreground uppercase tracking-widest">Mastery Level</p>
-                      <Badge variant="outline" className="rounded-full px-3 text-[10px]">{taskStats.percentage}%</Badge>
+                    <div className="flex items-center justify-between mb-4">
+                      <p className="text-xs font-black text-muted-foreground uppercase tracking-widest">Today's Mocks</p>
+                      <Badge variant="outline" className="rounded-full px-3 text-[10px]">Today</Badge>
                     </div>
-                    
-                    <div className="flex flex-col items-center">
-                      <div className="relative inline-flex items-center justify-center">
-                        <svg className="w-40 h-40 -rotate-90" viewBox="0 0 100 100">
-                          <circle cx="50" cy="50" r="44" fill="none" strokeWidth="8" className="stroke-muted/40" />
-                          <circle
-                            cx="50" cy="50" r="44" fill="none" strokeWidth="8"
-                            className="stroke-primary transition-all duration-1000 ease-in-out"
-                            strokeDasharray={`${2 * Math.PI * 44}`}
-                            strokeDashoffset={`${2 * Math.PI * 44 * (1 - taskStats.percentage / 100)}`}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        <div className="absolute text-center">
-                          <p className="text-4xl font-black text-foreground tracking-tighter">{taskStats.percentage}%</p>
-                          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Mastery</p>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4 w-full mt-8">
-                        <div className="bg-muted/30 rounded-2xl p-4 text-center">
-                          <p className="text-xl font-black">{stats?.fullMocks ?? 0}</p>
-                          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide">Full Mocks</p>
-                        </div>
-                        <div className="bg-muted/30 rounded-2xl p-4 text-center">
-                          <p className="text-xl font-black">{stats?.sectionals ?? 0}</p>
-                          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide">Sectionals</p>
-                        </div>
-                      </div>
-                    </div>
+                    <TodayMocks />
                   </CardContent>
                 </Card>
 
@@ -436,27 +491,6 @@ export default function Dashboard() {
                     )}
                   </CardContent>
                 </Card>
-
-                {(mission?.backlogs ?? 0) > 0 && (
-                  <Card className="border-none shadow-lg bg-red-50 dark:bg-red-950/20 rounded-3xl">
-                    <CardContent className="p-5">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-red-500 text-white flex items-center justify-center shadow-lg shadow-red-500/20">
-                          <AlertCircle className="w-6 h-6" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-widest">Backlogs</p>
-                          <p className="text-2xl font-black">{mission.backlogs} Pending</p>
-                        </div>
-                      </div>
-                      <Link href="/planner">
-                        <Button variant="ghost" className="w-full mt-4 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 text-xs font-bold uppercase tracking-widest">
-                          Clear Backlogs <ArrowRight className="ml-2 w-4 h-4" />
-                        </Button>
-                      </Link>
-                    </CardContent>
-                  </Card>
-                )}
               </div>
             </section>
           </div>

@@ -25,13 +25,20 @@ import {
 import type {
   Backlog,
   BacklogInput,
+  BacklogInputSubject,
   DailyMission,
   DailyMissionInput,
   DeleteResult,
   Goal,
+  GoalCategory,
   GoalInput,
+  GoalPriority,
+  GoalStatus,
   GetStrengthMapParams,
   HealthStatus,
+  Milestone,
+  MilestoneInput,
+  MilestoneType,
   Mistake,
   MistakeInput,
   MockChartPoint,
@@ -47,9 +54,10 @@ import type {
   StudyPlanInput,
   StudyStats,
   SubmitMissionInput,
-  Milestone,
-  MilestoneInput,
+  TimeLog,
+  User,
   WeeklyGoalSummary,
+  WeeklyReport,
 } from './api.schemas';
 
 /**
@@ -638,9 +646,16 @@ export function useGetWeeklyGoalSummary<TData = Awaited<ReturnType<typeof getWee
 // resolve through "@/api-client" exactly as before.
 export type {
   Backlog,
+  BacklogInputSubject,
   DailyMission,
   DeleteResult,
   Goal,
+  GoalCategory,
+  GoalPriority,
+  GoalStatus,
+  Milestone,
+  MilestoneInput,
+  MilestoneType,
   Mistake,
   MockChartPoint,
   MockScore,
@@ -649,9 +664,9 @@ export type {
   StrengthEntry,
   StudyHistoryPoint,
   StudyStats,
+  TimeLog,
   User,
   WeeklyReport,
-  Milestone,
   WeeklyGoalSummary,
 };
 

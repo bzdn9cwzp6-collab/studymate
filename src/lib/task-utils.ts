@@ -156,7 +156,11 @@ export function getTaskTime(
  */
 export function sumTimeLog(timeLog?: TimeLog | Record<string, number>): number {
   if (!timeLog) return 0;
-  return Object.values(timeLog).reduce((sum, value) => sum + (value ?? 0), 0);
+  const values = Object.values(timeLog) as Array<number | string | null | undefined>;
+  return values.reduce<number>((sum, value) => {
+    const numeric = typeof value === "number" ? value : Number(value ?? 0);
+    return sum + (Number.isFinite(numeric) ? numeric : 0);
+  }, 0);
 }
 
 /**

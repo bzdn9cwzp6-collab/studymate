@@ -77,6 +77,8 @@ export function GoalsTab() {
   const updateGoal = useUpdateGoal();
   const deleteGoal = useDeleteGoal();
   const addMilestone = useAddMilestone();
+  const updateMilestone = useUpdateMilestone();
+  const deleteMilestone = useDeleteMilestone();
   const refreshGoals = useRefreshAllGoals();
 
   const [showGoalDialog, setShowGoalDialog] = useState(false);

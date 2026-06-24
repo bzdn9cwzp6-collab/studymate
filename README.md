@@ -1,4 +1,4 @@
-# Study Planner - Competitive Exam Preparation Platform
+# Study Mate - Competitive Exam Preparation Platform
 
 <div align="center">
 
@@ -18,7 +18,7 @@ A modern, feature-rich study planning platform built with React and TypeScript, 
 
 ## 📋 Project Overview
 
-Study Planner is a comprehensive competitive exam preparation platform that helps students organize their study schedules, track progress, manage mock tests, identify weak areas, and maintain accountability through daily missions. The application provides a modern interface with powerful analytics and study tracking features.
+Study Mate is a comprehensive competitive exam preparation platform that helps students organize their study schedules, track progress, manage mock tests, identify weak areas, and maintain accountability through daily missions. The application provides a modern interface with powerful analytics and study tracking features.
 
 **Target Audience**: Students preparing for competitive exams (e.g., banking, SSC, management entrance exams)
 
@@ -72,7 +72,7 @@ Study Planner is a comprehensive competitive exam preparation platform that help
 > 
 > Suggested sections:
 > - Dashboard Overview
-> - Study Planner View
+> - Study Mate View
 > - Analytics Page
 > - Study Session Timer
 > - Mock Test Management
@@ -127,8 +127,8 @@ Study Planner is a comprehensive competitive exam preparation platform that help
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/study-planner.git
-   cd study-planner
+   git clone https://github.com/yourusername/study-mate.git
+   cd study-mate
    ```
 
 2. **Install dependencies**
@@ -195,7 +195,7 @@ Run TypeScript compiler in check-only mode.
 ## 📁 Folder Structure
 
 ```
-study-planner/
+study-mate/
 ├── src/
 │   ├── api-client/                 # Data layer & localStorage integration
 │   │   ├── api.ts                  # Query hooks (30+ exported functions)
@@ -370,8 +370,8 @@ CMD ["serve", "-s", "dist", "-l", "3000"]
 
 ```bash
 # Build & run Docker image
-docker build -t study-planner .
-docker run -p 3000:3000 study-planner
+docker build -t study-mate .
+docker run -p 3000:3000 study-mate
 ```
 
 #### Option 5: AWS S3 + CloudFront
@@ -502,7 +502,7 @@ This project is licensed under the MIT License - see LICENSE file for details.
 
 ⭐ If you find this project helpful, please consider giving it a star!
 
-[Back to Top](#study-planner---competitive-exam-preparation-platform)
+[Back to Top](#study-mate---competitive-exam-preparation-platform)
 
 </div>
 

@@ -1,5 +1,6 @@
 {
-  "name": "@workspace/study-planner",
+  "name": "@workspace/study-mate",
+  "description": "Study Mate — competitive exam study planner and tracker",
   "version": "0.0.0",
   "private": true,
   "type": "module",

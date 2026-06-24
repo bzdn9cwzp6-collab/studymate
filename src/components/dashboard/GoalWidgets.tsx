@@ -32,7 +32,7 @@ export function GoalWidgets() {
   const { data: goals } = useGetGoals();
   const { data: summary } = useGetWeeklyGoalSummary();
   const today = todayISO();
-  const { data: mission } = useGetDailyMission({ query: { queryKey: ["daily-mission", today] }, date: today });
+  const { data: mission } = useGetDailyMission();
   const { data: stats } = useGetStats();
 
   const mainGoal = goals?.find(g => g.priority === 'High' && g.status === 'Active') || goals?.[0];
@@ -223,7 +223,7 @@ export function GoalWidgets() {
                <div className="space-y-2">
                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Achievements</p>
                  <div className="flex flex-wrap gap-2">
-                    {summary.goalsAchieved.slice(0, 2).map((ach, i) => (
+                    {summary.goalsAchieved.slice(0, 2).map((ach: string, i: number) => (
                       <Badge key={i} variant="secondary" className="bg-emerald-100 text-emerald-700 border-emerald-200 text-[10px]">
                         {ach}
                       </Badge>
