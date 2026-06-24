@@ -77,10 +77,10 @@ export default function StrengthMap() {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetStrengthMapQueryKey() });
           const nextCfg = STRENGTH_LEVELS[nextLevel];
-          toast({
-            title: "✓ Level Updated",
-            description: `"${topic}" is now ${nextCfg.label}.`,
-          });
+          // toast({
+          //   title: "✓ Level Updated",
+          //   description: `"${topic}" is now ${nextCfg.label}.`,
+          // });
         },
         onError: () => {
           toast({
@@ -114,7 +114,6 @@ export default function StrengthMap() {
   const attentionTopics = useMemo(() => {
     return (strengths ?? [])
       .filter((entry) => entry.level === "weak" || entry.level === "needs_revision")
-      .slice(0, 6)
       .map((entry) => `${entry.topic} (${entry.subject.replace("_", " ")})`);
   }, [strengths]);
 
@@ -201,7 +200,7 @@ export default function StrengthMap() {
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-bold">Next Focus</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="max-h-50 overflow-y-auto">
               {attentionTopics.length === 0 ? (
                 <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800/50 p-4">
                   <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-2" />
@@ -209,12 +208,14 @@ export default function StrengthMap() {
                   <p className="text-[12px] text-emerald-700 dark:text-emerald-400 mt-1">Keep strong topics warm with light revision.</p>
                 </div>
               ) : (
-                attentionTopics.map((topic) => (
-                  <div key={topic} className="flex items-start gap-2 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-800/50 p-3">
-                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-                    <p className="text-[12px] font-medium text-amber-900 dark:text-amber-300">{topic}</p>
-                  </div>
-                ))
+                <div className="space-y-3">
+                  {attentionTopics.map((topic) => (
+                    <div key={topic} className="flex items-start gap-2 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-800/50 p-3">
+                      <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                      <p className="text-[12px] font-medium text-amber-900 dark:text-amber-300">{topic}</p>
+                    </div>
+                  ))}
+                </div>
               )}
             </CardContent>
           </Card>
