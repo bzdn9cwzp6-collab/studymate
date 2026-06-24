@@ -58,8 +58,13 @@ export function GoalWidgets() {
 
   const getOverallProgress = (goal: Goal) => {
     if (goal.milestones.length === 0) return 0;
-    const completed = goal.milestones.filter(m => m.completed).length;
-    return Math.round((completed / goal.milestones.length) * 100);
+    const totalPercent = goal.milestones.reduce((sum, m) => {
+      const pct = m.targetValue && m.targetValue > 0
+        ? Math.min(100, (m.currentProgress / m.targetValue) * 100)
+        : m.completed ? 100 : 0;
+      return sum + pct;
+    }, 0);
+    return Math.round(totalPercent / goal.milestones.length);
   };
 
   const getDaysRemaining = (targetDate: string | null | undefined) => {

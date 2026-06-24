@@ -71,12 +71,14 @@ Study Mate is a comprehensive competitive exam preparation platform that helps s
 > Note: Add screenshots here after deployment
 > 
 > Suggested sections:
-> - Dashboard Overview
-> - Study Mate View
+> - Dashboard Overview!
+> - ![img_1.png](Screenshot/img_1.png)
 > - Analytics Page
+> - ![img_2.png](Screenshot/img_2.png)
 > - Study Session Timer
+> - ![img_3.png](Screenshot/img_3.png)
 > - Mock Test Management
-> - Goals & Progress Tracking
+> - ![img_4.png](Screenshot/img_4.png)
 
 ---
 
@@ -508,9 +510,9 @@ This project is licensed under the MIT License - see LICENSE file for details.
 
 ## Screenshots
 
-| Dashboard | Study Timer | Analytics |
-|-----------|-------------|-----------|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Study](docs/screenshots/study.png) | ![Analytics](docs/screenshots/analytics.png) |
+| Dashboard               | Study Timer | Analytics |
+|-------------------------|-------------|-----------|
+| ![img_5.png](Screenshot/img_5.png) | ![img_6.png](Screenshot/img_6.png) | ![img_7.png](Screenshot/img_7.png) |
 
 ## Contributing
 
