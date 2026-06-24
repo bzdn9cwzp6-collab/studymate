@@ -20,6 +20,12 @@ import { cn } from "@/lib/utils";
 import { MOCK_TYPES, EXAM_TYPES, BACKLOG_SUBJECT_OPTIONS } from "@/lib/constants";
 import { HeroStrip } from "@/components/ui/premium-components";
 
+function getSubjectLabel(subjectValue: string | undefined): string {
+  if (!subjectValue) return "—";
+  const option = BACKLOG_SUBJECT_OPTIONS.find((o) => o.value === subjectValue);
+  return option?.label ?? subjectValue;
+}
+
 type MockType = typeof MOCK_TYPES[number]["value"];
 
 type TestType = typeof EXAM_TYPES[number]["value"];
@@ -65,7 +71,7 @@ function createDefaultForm(): MockForm {
     date: new Date().toISOString().split("T")[0],
     mockType: "full_mock",
     testType: "prelims",
-    subject: "",
+    subject: "reasoning",
     weak: "",
     mistake: "",
     improve: "",
@@ -104,16 +110,17 @@ function getMockSectionDetails(m: MockScore): SectionDetail[] {
 }
 
 function mockToForm(m: MockScore): MockForm {
+  const sectionDetails = getMockSectionDetails(m);
   return {
     title: m.title,
     date: m.date,
     mockType: m.mockType,
     testType: m.testType ?? "prelims",
-    subject: m.subject ?? "",
+    subject: m.subject ?? sectionDetails[0]?.subject ?? "reasoning",
     weak: m.weak ?? "",
     mistake: m.mistake ?? "",
     improve: m.improve ?? "",
-    sectionDetails: getMockSectionDetails(m),
+    sectionDetails,
   };
 }
 
@@ -448,6 +455,7 @@ export default function Mocks() {
                         <th className="pb-3 pr-4 font-medium">Date</th>
                         <th className="pb-3 pr-4 font-medium">Type</th>
                         <th className="pb-3 pr-4 font-medium">Test Type</th>
+                        <th className="pb-3 pr-4 font-medium">Subject</th>
                         <th className="pb-3 pr-4 font-medium text-right">Score</th>
                         <th className="pb-3 pr-4 font-medium text-right">Accuracy</th>
                         <th className="pb-3 pr-4 font-medium text-right">Total</th>
@@ -475,6 +483,9 @@ export default function Mocks() {
                               ) : (
                                 <span className="text-[11px] text-muted-foreground">—</span>
                               )}
+                            </td>
+                            <td className="py-3 pr-4 text-muted-foreground text-[12px]">
+                              {m.mockType === "sectional" ? getSubjectLabel(m.subject || m.sectionDetails?.[0]?.subject) : "—"}
                             </td>
                             <td className="py-3 pr-4 text-right font-bold">{m.score}</td>
                             <td className="py-3 pr-4 text-right text-muted-foreground">

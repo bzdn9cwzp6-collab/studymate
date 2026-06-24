@@ -230,8 +230,8 @@ export default function Analytics() {
       .filter((mock) => mock.subject === selectedSectionKey)
       .slice()
       .reverse()
-      .map((mock, index) => ({
-        label: `#${index + 1}`,
+      .map((mock) => ({
+        label: mock.title,
         score: Number(getScoreBreakdown(mock).scorePercent.toFixed(1)),
         date: mock.date,
         title: mock.title,
@@ -242,8 +242,8 @@ export default function Analytics() {
     return fullMocks
       .slice()
       .reverse()
-      .map((mock, index) => ({
-        label: `#${index + 1}`,
+      .map((mock) => ({
+        label: mock.title,
         score: Number(getScoreBreakdown(mock).scorePercent.toFixed(1)),
         date: mock.date,
         title: mock.title,
