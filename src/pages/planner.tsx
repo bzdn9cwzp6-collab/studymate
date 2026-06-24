@@ -58,7 +58,8 @@ export default function Planner() {
   const [editExtras, setEditExtras] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
   const [showBacklogForm, setShowBacklogForm] = useState(false);
-  
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
+
   const [backlogForm, setBacklogForm] = useState<{ missedTask: string; subject: BacklogInputSubject; priority: "high" | "medium" | "low"; date: string }>({ missedTask: "", subject: "reasoning", priority: "medium", date: "" });
 
   const initializeEditing = (day: PlanDay) => {
@@ -620,15 +621,36 @@ export default function Planner() {
                     <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border capitalize ${PRIORITY_COLORS[bl.priority]}`}>
                       {bl.priority}
                     </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5 shrink-0 opacity-70 group-hover:opacity-100"
-                      onClick={() => handleResolveBacklog(bl.id)}
-                      disabled={deleteBacklog.isPending}
-                    >
-                      <Check className="w-3.5 h-3.5" /> {deleteBacklog.isPending ? "Completing..." : "Done"}
-                    </Button>
+                    <Dialog open={deleteConfirmId === bl.id} onOpenChange={(open) => setDeleteConfirmId(open ? bl.id : null)}>
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline" className="gap-1.5 shrink-0 opacity-70 group-hover:opacity-100">
+                          <Check className="w-3.5 h-3.5" /> Done
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-sm">
+                        <DialogHeader>
+                          <DialogTitle className="text-base">Mark as Complete?</DialogTitle>
+                          <DialogDescription className="text-sm">
+                            Are you sure you want to mark this task as complete? "{bl.missedTask}"
+                          </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2">
+                          <Button
+                            variant="outline"
+                            onClick={() => setDeleteConfirmId(null)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                            onClick={() => handleResolveBacklog(bl.id)}
+                            disabled={deleteBacklog.isPending}
+                          >
+                            {deleteBacklog.isPending ? "Completing..." : "Mark Complete"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 ))}
               </div>
