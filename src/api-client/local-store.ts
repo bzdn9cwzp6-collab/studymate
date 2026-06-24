@@ -64,12 +64,8 @@ interface Db {
 const PLAN_INITIAL_DAYS = 365;
 
 function todayISO(): string {
-  // Use local date components to avoid UTC offset issues (toISOString uses UTC)
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`}
+  return new Date().toISOString().split("T")[0];
+}
 
 function addDays(dateStr: string, days: number): string {
   const d = new Date(dateStr);
