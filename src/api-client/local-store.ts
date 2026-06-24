@@ -40,7 +40,6 @@ import type {
 } from "./api.schemas";
 import { SUBJECT_TO_BACKLOG_MAP, type SubjectKey } from "@/lib/constants";
 import {
-  syncAllBacklogs,
   removeTaskFromBacklog,
   getIncompleteTasksFromMission,
   mapSubjectToBacklog,
@@ -84,53 +83,6 @@ function parseTaskString(taskString: string | null | undefined): string[] {
     .split(/;|,/)
     .map((item) => item.trim())
     .filter(Boolean);
-}
-
-function createBacklogIfMissing(
-  db: Db,
-  missedTask: string,
-  subject: BacklogSubject,
-  priority: BacklogPriority,
-  date: string
-): void {
-  const exists = db.backlogs.some((b) =>
-    !b.resolved &&
-    b.missedTask === missedTask &&
-    b.subject === subject &&
-    b.date === date
-  );
-  if (exists) return;
-
-  db.backlogs.push({
-    id: nextId(db, "backlog"),
-    missedTask,
-    subject,
-    priority,
-    date,
-    resolved: false,
-  });
-}
-
-function createBacklogsForMission(db: Db, mission: DailyMission): void {
-  if (!mission?.tasks) return;
-  const doneKeys = new Set(mission.doneTasks ?? []);
-  Object.entries(mission.tasks ?? {}).forEach(([subject, raw]) => {
-    if (!raw) return;
-    parseTaskString(raw).forEach((item) => {
-      const taskKey = `${subject}|||${item}`;
-      if (!doneKeys.has(taskKey)) {
-        const backlogSubject = SUBJECT_TO_BACKLOG_MAP[subject as SubjectKey] ?? "reasoning";
-        createBacklogIfMissing(db, item, backlogSubject, "high", mission.date);
-      }
-    });
-  });
-}
-
-function rolloverPendingTasks(db: Db): void {
-  const today = todayISO();
-  db.dailyMissions
-    .filter((mission) => mission.date < today && mission.tasks)
-    .forEach((mission) => createBacklogsForMission(db, mission));
 }
 
 const REASONING_PRELIMS_TOPICS = [
@@ -400,26 +352,6 @@ function readDb(): Db {
     if (migrateStrengthEntries(db)) changed = true;
     if (migrateMocks(db)) changed = true;
 
-    // Synchronize backlogs: automatically create backlog entries for incomplete past tasks
-    const today = todayISO();
-    const backlogs = syncAllBacklogs(
-      db.dailyMissions,
-      db.backlogs,
-      today,
-      (missedTask, subject, priority, date) => {
-        const backlog: Backlog = {
-          id: nextId(db, "backlog"),
-          missedTask,
-          subject,
-          priority,
-          date,
-          resolved: false,
-        };
-        db.backlogs.push(backlog);
-      }
-    );
-    if (backlogs > 0) changed = true;
-
     if (changed) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     }
@@ -507,7 +439,6 @@ function isStudyDay(mission: DailyMission): boolean {
 }
 
 function getOrCreateTodayMission(db: Db): DailyMission {
-  rolloverPendingTasks(db);
   const date = todayISO();
   let mission = db.dailyMissions.find((m) => m.date === date);
   if (!mission) {
@@ -552,9 +483,7 @@ export async function dbGetDailyMissions(): Promise<DailyMission[]> {
 
 /**
  * Creates or updates a daily mission.
- * Automatically:
- * - Creates backlogs for incomplete past tasks (via rolloverPendingTasks)
- * - Removes backlogs when tasks are marked as complete
+ * Automatically removes backlogs when tasks are marked as complete.
  *
  * @param input - Daily mission input data
  * @returns The created or updated daily mission
@@ -635,8 +564,6 @@ export async function dbSubmitDailyMission(input: SubmitMissionInput): Promise<D
   }
   if (input.timeLog) mission.timeLog = { ...mission.timeLog, ...input.timeLog };
   mission.submitted = true;
-  // Create backlogs for any incomplete tasks on this date immediately
-  createBacklogsForMission(db, mission);
   writeDb(db);
   return settle(mission);
 }

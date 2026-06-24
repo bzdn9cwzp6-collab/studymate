@@ -12,7 +12,6 @@ import {
   useGetStrengthMap, getGetStrengthMapQueryKey,
   useCreateDailyMission,
   useGetBacklogs, getGetBacklogsQueryKey,
-  useCreateBacklog,
   useGetMocks, getGetMocksQueryKey,
   type DailyMission,
 } from "@/api-client";
@@ -160,7 +159,6 @@ export default function Dashboard() {
   const { data: strengthMap } = useGetStrengthMap(undefined, { query: { queryKey: getGetStrengthMapQueryKey() } });
 
   const saveMission = useCreateDailyMission();
-  const createBacklog = useCreateBacklog();
   const { data: backlogs } = useGetBacklogs({ query: { queryKey: getGetBacklogsQueryKey() } });
   const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>({});
   const todayQuote = MOTIVATIONAL_QUOTES[new Date().getDate() % MOTIVATIONAL_QUOTES.length];
@@ -169,45 +167,6 @@ export default function Dashboard() {
     const doneKeys = mission?.doneTasks ?? [];
     setCheckedTasks(doneKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {} as Record<string, boolean>));
   }, [mission?.doneTasks]);
-
-  useEffect(() => {
-    if (!mission || !mission.tasks) return;
-    const now = new Date();
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
-    const timeUntilEnd = endOfDay.getTime() - now.getTime();
-
-    const timeout = setTimeout(() => {
-      const doneKeys = new Set(mission.doneTasks ?? []);
-      let pendingTasks = 0;
-      SUBJECTS_CONFIG.forEach((s) => {
-        const taskText = mission.tasks?.[s.key as keyof typeof mission.tasks];
-        if (!taskText) return;
-        taskText.split(/;|,/).map((item) => item.trim()).filter(Boolean).forEach((item) => {
-          const taskKey = makeTaskKey(s.key, item);
-          if (!doneKeys.has(taskKey)) {
-            pendingTasks++;
-            createBacklog.mutate(
-              { data: { missedTask: item, subject: SUBJECT_TO_BACKLOG_MAP[s.key], priority: "high", date: new Date().toISOString().split("T")[0] } },
-              {
-                onSuccess: () => {
-                  queryClient.invalidateQueries({ queryKey: getGetBacklogsQueryKey() });
-                  queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
-                  toast({
-                    title: "⚠ Task Moved to Backlog",
-                    description: `"${item}" has been added to your backlog.`,
-                    variant: "destructive",
-                  });
-                },
-              }
-            );
-          }
-        });
-      });
-    }, timeUntilEnd > 0 ? timeUntilEnd : 0);
-
-    return () => clearTimeout(timeout);
-  }, [mission, createBacklog, queryClient, toast]);
 
   const handleCheck = useCallback((key: string, checked: boolean) => {
     setCheckedTasks((prev) => {
