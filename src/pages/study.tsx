@@ -1,9 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
   useGetStats, getGetStatsQueryKey,
   useCreateDailyMission, getGetDailyMissionQueryKey,
@@ -12,12 +21,13 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2, Clock, Flame, ListTodo, Pause, Play,
-  RotateCcw, Sparkles, Timer, TrendingUp,
+  RotateCcw, Sparkles, Timer, TrendingUp, Plus, Trash2,
 } from "lucide-react";
 import { SUBJECTS_CONFIG, SUBJECT_KEY_MAP } from "@/lib/constants";
 import { makeTaskKey, getMissionTasks } from "@/lib/task-utils";
 import { formatStopwatch } from "@/lib/time-utils";
 import { cn } from "@/lib/utils";
+import { useTimer } from "@/hooks/useTimerContext";
 
 type StudyTask = { subject: string; label: string; item: string };
 type LoggedEntry = {
@@ -38,13 +48,35 @@ export default function Study() {
   const { data: mission } = useGetDailyMission({ query: { queryKey: getGetDailyMissionQueryKey() } });
   const saveMission = useCreateDailyMission();
 
-  const [selectedTaskKey, setSelectedTaskKey] = useState("");
-  const [selectedTopic, setSelectedTopic] = useState("");
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [running, setRunning] = useState(false);
+  // Timer from context (persists across navigation)
+  const {
+    isRunning,
+    elapsedSeconds,
+    selectedTaskKey,
+    sessionStartSecondsRef,
+    startTimer,
+    stopTimer,
+    resetTimer,
+    setSelectedTask,
+    setElapsedSeconds,
+  } = useTimer();
 
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const sessionStartSecondsRef = useRef(0);
+  // Local state for modal and manual time
+  const [selectedTopic, setSelectedTopic] = useState("");
+  const [showManualLog, setShowManualLog] = useState(false);
+  const [manualHours, setManualHours] = useState("00");
+  const [manualMinutes, setManualMinutes] = useState("00");
+  const [manualSeconds, setManualSeconds] = useState("00");
+  const [manualTimeError, setManualTimeError] = useState("");
+
+  useEffect(() => {
+    if (showManualLog) {
+      setManualHours("00");
+      setManualMinutes("00");
+      setManualSeconds("00");
+      setManualTimeError("");
+    }
+  }, [showManualLog]);
 
   const todayTasks = useMemo<StudyTask[]>(() => getMissionTasks(mission, true), [mission]);
 
@@ -75,27 +107,43 @@ export default function Study() {
       .sort((a, b) => b.durationSeconds - a.durationSeconds);
   }, [mission?.taskTimeLog]);
 
+  const selectedTaskChunks = selectedTaskKey ? mission?.taskTimeChunks?.[selectedTaskKey] ?? [] : [];
+  const selectedTaskTotalSeconds = selectedTask ? taskSecondsFromLog(selectedTask) : 0;
   const todayLoggedSeconds = todayLogEntries.reduce((sum, entry) => sum + entry.durationSeconds, 0);
   const loggedTaskCount = todayLogEntries.length;
   const pendingTaskCount = todayTasks.length;
 
+  // Sync selected task with available tasks
   useEffect(() => {
-    if (running) return;
+    if (isRunning) return;
     if (todayTasks.length === 0) {
-      setSelectedTaskKey("");
+      setSelectedTask("");
       setElapsedSeconds(0);
+      sessionStartSecondsRef.current = 0;
       return;
     }
     const currentKeyExists = todayTasks.some((task) => makeTaskKey(task.subject, task.item) === selectedTaskKey);
-    if (!currentKeyExists) {
-      setSelectedTaskKey(makeTaskKey(todayTasks[0].subject, todayTasks[0].item));
-      return;
+    if (!currentKeyExists && todayTasks.length > 0) {
+      const firstTaskKey = makeTaskKey(todayTasks[0].subject, todayTasks[0].item);
+      setSelectedTask(firstTaskKey);
+      setElapsedSeconds(0);
+      sessionStartSecondsRef.current = 0;
     }
-    const nextTask = todayTasks.find((task) => makeTaskKey(task.subject, task.item) === selectedTaskKey);
-    const baseSeconds = nextTask ? taskSecondsFromLog(nextTask) : 0;
-    setElapsedSeconds(baseSeconds);
-    sessionStartSecondsRef.current = baseSeconds;
-  }, [todayTasks, selectedTaskKey, taskSecondsFromLog, running]);
+  }, [todayTasks, selectedTaskKey, isRunning, setSelectedTask, setElapsedSeconds, sessionStartSecondsRef]);
+
+  const handleSelectTask = (taskKey: string) => {
+    if (isRunning) return;
+    setSelectedTask(taskKey);
+    setElapsedSeconds(0);
+    sessionStartSecondsRef.current = 0;
+  };
+
+  // Reset timer to 00:00:00 whenever the selected task changes
+  useEffect(() => {
+    if (isRunning || !selectedTask) return;
+    setElapsedSeconds(0);
+    sessionStartSecondsRef.current = 0;
+  }, [selectedTaskKey, selectedTask, isRunning]);
 
   const logSession = useCallback((task: StudyTask, deltaSeconds: number) => {
     if (!mission || deltaSeconds <= 0) return;
@@ -103,12 +151,20 @@ export default function Study() {
     if (!timeKey) return;
     const taskKey = makeTaskKey(task.subject, task.item);
     const currentTaskSeconds = mission.taskTimeLog?.[taskKey] ?? 0;
+    const currentChunks = mission.taskTimeChunks?.[taskKey] ?? [];
     const addedMinutes = Number((deltaSeconds / 60).toFixed(2));
+    const chunk = {
+      id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      seconds: deltaSeconds,
+      createdAt: new Date().toISOString(),
+    };
+
     saveMission.mutate({
       data: {
         goal: mission.goal ?? undefined,
         timeLog: { [timeKey]: (mission.timeLog?.[timeKey as keyof typeof mission.timeLog] ?? 0) + addedMinutes },
         taskTimeLog: { [taskKey]: currentTaskSeconds + deltaSeconds },
+        taskTimeChunks: { [taskKey]: [...currentChunks, chunk] },
       }
     }, {
       onSuccess: () => {
@@ -118,42 +174,122 @@ export default function Study() {
     });
   }, [mission, saveMission, queryClient]);
 
-  useEffect(() => {
-    if (running) {
-      intervalRef.current = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
-    } else if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-    }
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [running]);
-
   const handleStart = () => {
     if (!selectedTask) return;
-    sessionStartSecondsRef.current = elapsedSeconds;
-    setRunning(true);
+    startTimer(selectedTaskKey);
   };
 
   const handleStop = () => {
-    if (!selectedTask) { setRunning(false); return; }
-    setRunning(false);
-    const deltaSeconds = Math.max(0, elapsedSeconds - sessionStartSecondsRef.current);
-    if (deltaSeconds > 0) logSession(selectedTask, deltaSeconds);
-    sessionStartSecondsRef.current = elapsedSeconds;
+    if (!selectedTask) return;
+    stopTimer(selectedTaskKey, (taskKey, deltaSeconds) => {
+      const task = todayTasks.find((t) => makeTaskKey(t.subject, t.item) === taskKey);
+      if (task) {
+        logSession(task, deltaSeconds);
+      }
+    });
   };
 
   const handleReset = () => {
-    setRunning(false);
-    setElapsedSeconds(selectedTask ? taskSecondsFromLog(selectedTask) : 0);
-    sessionStartSecondsRef.current = selectedTask ? taskSecondsFromLog(selectedTask) : 0;
+    resetTimer();
+    setElapsedSeconds(0);
+    sessionStartSecondsRef.current = 0;
+  };
+
+  const handleDeleteTaskChunk = (chunkId: string) => {
+    if (!mission || !selectedTask) return;
+    const taskKey = selectedTaskKey;
+    const timeKey = SUBJECT_KEY_MAP[selectedTask.subject];
+    if (!timeKey) return;
+
+    const chunks = mission.taskTimeChunks?.[taskKey] ?? [];
+    const chunkToDelete = chunks.find((chunk) => chunk.id === chunkId);
+    if (!chunkToDelete) return;
+
+    const newChunks = chunks.filter((chunk) => chunk.id !== chunkId);
+    const newTaskSeconds = Math.max(0, (mission.taskTimeLog?.[taskKey] ?? 0) - chunkToDelete.seconds);
+    const currentSubjectMinutes = mission.timeLog?.[timeKey as keyof typeof mission.timeLog] ?? 0;
+    const updatedSubjectMinutes = Number(Math.max(0, currentSubjectMinutes - Number((chunkToDelete.seconds / 60).toFixed(2))).toFixed(2));
+
+    saveMission.mutate({
+      data: {
+        goal: mission.goal ?? undefined,
+        timeLog: { [timeKey]: updatedSubjectMinutes },
+        taskTimeLog: { [taskKey]: newTaskSeconds },
+        taskTimeChunks: { [taskKey]: newChunks },
+      }
+    }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+      }
+    });
+  };
+
+  const handleAddTimeManually = () => {
+    setManualTimeError("");
+    if (!selectedTask) return;
+
+    const normalizeTimePart = (value: string) => value.replace(/[^0-9]/g, "").slice(0, 2).padStart(2, "0");
+    const hoursValue = normalizeTimePart(manualHours);
+    const minutesValue = normalizeTimePart(manualMinutes);
+    const secondsValue = normalizeTimePart(manualSeconds);
+
+    const parseManualTime = (): number => {
+      if (!/^[0-9]{2}$/.test(hoursValue) || !/^[0-9]{2}$/.test(minutesValue) || !/^[0-9]{2}$/.test(secondsValue)) {
+        return -1;
+      }
+
+      const hours = parseInt(hoursValue, 10);
+      const minutes = parseInt(minutesValue, 10);
+      const seconds = parseInt(secondsValue, 10);
+
+      if (
+        hours < 0 || minutes < 0 || seconds < 0 ||
+        minutes > 59 || seconds > 59
+      ) {
+        return -1;
+      }
+
+      setManualHours(hoursValue);
+      setManualMinutes(minutesValue);
+      setManualSeconds(secondsValue);
+
+      return hours * 3600 + minutes * 60 + seconds;
+    };
+
+    const seconds = parseManualTime();
+    if (seconds < 0) {
+      setManualTimeError("Invalid time. Enter HH:MM:SS with two digits each.");
+      return;
+    }
+
+    if (seconds === 0) {
+      setManualTimeError("Time must be greater than 00:00:00");
+      return;
+    }
+
+    // Add the time to the current task
+    logSession(selectedTask, seconds);
+    setManualHours("00");
+    setManualMinutes("00");
+    setManualSeconds("00");
+    setShowManualLog(false);
+    
+    // Show success toast
+    const toast = document.createElement("div");
+    toast.className = "fixed bottom-4 right-4 bg-emerald-500 text-white px-4 py-2 rounded-lg shadow-lg z-50";
+    toast.textContent = `Added ${formatStopwatch(seconds)} to ${selectedTask.label}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
   };
 
   // Progress for the ring: how far into a 25-min focus block since the
   // current run started. Loops every FOCUS_GOAL_SECONDS so it always animates.
-  const sessionDelta = Math.max(0, elapsedSeconds - sessionStartSecondsRef.current);
+  const sessionDelta = elapsedSeconds;
   const ringProgress = Math.min(1, (sessionDelta % FOCUS_GOAL_SECONDS) / FOCUS_GOAL_SECONDS);
 
   const timerLabel = formatStopwatch(elapsedSeconds);
-  const statusLabel = running
+  const statusLabel = isRunning
     ? "Focusing"
     : elapsedSeconds === 0
       ? "Ready when you are"
@@ -196,7 +332,7 @@ export default function Study() {
               <div className="flex flex-col items-center gap-8">
                 <ProgressRing
                   progress={ringProgress}
-                  active={running}
+                  active={isRunning}
                   accentDot={selectedSubjectMeta?.dot}
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-2">
@@ -214,12 +350,12 @@ export default function Study() {
                 <div className="flex flex-wrap gap-3 items-center justify-center">
                   <Button
                     size="lg"
-                    onClick={running ? handleStop : handleStart}
+                    onClick={isRunning ? handleStop : handleStart}
                     className="px-10 gap-2 rounded-full shadow-md"
-                    variant={running ? "destructive" : "default"}
+                    variant={isRunning ? "destructive" : "default"}
                     disabled={!selectedTask}
                   >
-                    {running
+                    {isRunning
                       ? <><Pause className="w-4 h-4" /> Pause & Save</>
                       : <><Play className="w-4 h-4" /> Start Focus</>}
                   </Button>
@@ -228,10 +364,113 @@ export default function Study() {
                     variant="outline"
                     onClick={handleReset}
                     className="gap-2 rounded-full"
-                    disabled={running}
+                    disabled={isRunning}
                   >
                     <RotateCcw className="w-4 h-4" /> Reset
                   </Button>
+                  <Dialog open={showManualLog} onOpenChange={setShowManualLog}>
+                    <DialogTrigger asChild>
+                      <Button
+                        size="lg"
+                        variant="outline"
+                        className="gap-2 rounded-full"
+                        disabled={isRunning || !selectedTask}
+                      >
+                        <Plus className="w-4 h-4" /> Add Time
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[400px]">
+                      <DialogHeader>
+                        <DialogTitle>Add Time Manually</DialogTitle>
+                        <DialogDescription>
+                          Log time for {selectedTask?.label}: {selectedTask?.item}
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="manual-time">Time</Label>
+                          <div className="mt-2 flex items-center gap-2">
+                            <Input
+                              id="manual-hours"
+                              value={manualHours || "00"}
+                              placeholder="00"
+                              inputMode="numeric"
+                              maxLength={2}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/[^0-9]/g, "").slice(0, 2);
+                                setManualHours(value);
+                                setManualTimeError("");
+                              }}
+                              onBlur={() => setManualHours((value) => value.padStart(2, "0"))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleAddTimeManually();
+                              }}
+                              className="w-16 text-center font-mono text-lg"
+                            />
+                            <span className="text-xl font-semibold">:</span>
+                            <Input
+                              id="manual-minutes"
+                              value={manualMinutes || "00"}
+                              placeholder="00"
+                              inputMode="numeric"
+                              maxLength={2}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/[^0-9]/g, "").slice(0, 2);
+                                setManualMinutes(value);
+                                setManualTimeError("");
+                              }}
+                              onBlur={() => setManualMinutes((value) => value.padStart(2, "0"))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleAddTimeManually();
+                              }}
+                              className="w-16 text-center font-mono text-lg"
+                            />
+                            <span className="text-xl font-semibold">:</span>
+                            <Input
+                              id="manual-seconds"
+                              value={manualSeconds || "00"}
+                              placeholder="00"
+                              inputMode="numeric"
+                              maxLength={2}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/[^0-9]/g, "").slice(0, 2);
+                                setManualSeconds(value);
+                                setManualTimeError("");
+                              }}
+                              onBlur={() => setManualSeconds((value) => value.padStart(2, "0"))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleAddTimeManually();
+                              }}
+                              className="w-16 text-center font-mono text-lg"
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-2">
+                            Enter each value as two digits: HH, MM, SS.
+                          </p>
+                          {manualTimeError && (
+                            <p className="text-xs text-destructive mt-2">{manualTimeError}</p>
+                          )}
+                        </div>
+                        <div className="flex gap-3 justify-end">
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              setShowManualLog(false);
+                              setManualHours("00");
+                              setManualMinutes("00");
+                              setManualSeconds("00");
+                              setManualTimeError("");
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                          <Button onClick={handleAddTimeManually}>
+                            Add Time
+                          </Button>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </div>
 
                 {/* Topic */}
@@ -243,7 +482,7 @@ export default function Study() {
                     value={selectedTopic}
                     onChange={(e) => setSelectedTopic(e.target.value)}
                     placeholder="e.g. Syllogism, DI sets, RC passage…"
-                    disabled={running}
+                    disabled={isRunning}
                     className="rounded-xl mt-1.5"
                   />
                 </div>
@@ -275,8 +514,8 @@ export default function Study() {
                         <button
                           key={key}
                           type="button"
-                          disabled={running}
-                          onClick={() => setSelectedTaskKey(key)}
+                          disabled={isRunning}
+                          onClick={() => handleSelectTask(key)}
                           className={cn(
                             "group relative inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition-all",
                             "disabled:opacity-60 disabled:cursor-not-allowed",
@@ -319,6 +558,62 @@ export default function Study() {
                 hint={loggedTaskCount > 0 ? "Keep going" : "Start first session"}
               />
             </div>
+
+            {/* Selected task details */}
+            <Card className="border-border/60 shadow-sm">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                      <ListTodo className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-foreground leading-tight">Selected task</p>
+                      <p className="text-[11px] text-muted-foreground">Reset timer on task selection</p>
+                    </div>
+                  </div>
+                  <Badge variant="secondary" className="rounded-full text-[10px] tabular-nums">
+                    {formatStopwatch(selectedTaskTotalSeconds)}
+                  </Badge>
+                </div>
+
+                {selectedTask ? (
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted-foreground">{selectedTask.label} · {selectedTask.item}</p>
+                    {selectedTaskChunks.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-border/60 bg-muted/10 p-4 text-center text-sm text-muted-foreground">
+                        No saved chunks yet. Stop or add time to log your first session.
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {selectedTaskChunks.map((chunk) => (
+                          <div key={chunk.id} className="group relative overflow-hidden rounded-xl border border-border/50 bg-background p-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-semibold text-foreground">{formatStopwatch(chunk.seconds)}</p>
+                                <p className="text-[11px] text-muted-foreground">{new Date(chunk.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</p>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive"
+                                onClick={() => handleDeleteTaskChunk(chunk.id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-border/60 bg-muted/10 p-4 text-center text-sm text-muted-foreground">
+                    Select a task to see total and chunked time details.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
             {/* Session log */}
             <Card className="border-border/60 shadow-sm">

@@ -74,6 +74,12 @@ export interface TimeLog {
   gaSelf?: number;
 }
 
+export interface TaskTimeChunk {
+  id: string;
+  seconds: number;
+  createdAt: string;
+}
+
 export type DailyMissionTasks = {
   /** @nullable */
   reasoning?: string | null;
@@ -100,6 +106,8 @@ export interface DailyMission {
   /** @nullable */
   taskTimeLog?: Record<string, number> | null;
   /** @nullable */
+  taskTimeChunks?: Record<string, TaskTimeChunk[]> | null;
+  /** @nullable */
   doneTasks?: string[] | null;
   backlogs?: number;
 }
@@ -109,6 +117,7 @@ export interface DailyMissionInput {
   timeLog?: TimeLog;
   tasks?: DailyMissionTasks;
   taskTimeLog?: Record<string, number> | null;
+  taskTimeChunks?: Record<string, TaskTimeChunk[]> | null;
   doneTasks?: string[] | null;
 }
 

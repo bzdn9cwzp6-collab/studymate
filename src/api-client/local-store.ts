@@ -426,6 +426,7 @@ function getOrCreateTodayMission(db: Db): DailyMission {
       timeLog: emptyTimeLog(),
       tasks: {},
       taskTimeLog: {},
+      taskTimeChunks: {},
       doneTasks: [],
       backlogs: db.backlogs.filter((b) => !b.resolved).length,
     };
@@ -466,6 +467,7 @@ export async function dbCreateDailyMission(input: DailyMissionInput): Promise<Da
   if (input.timeLog) mission.timeLog = { ...mission.timeLog, ...input.timeLog };
   if (input.tasks) mission.tasks = { ...mission.tasks, ...input.tasks };
   if (input.taskTimeLog) mission.taskTimeLog = { ...(mission.taskTimeLog ?? {}), ...input.taskTimeLog };
+  if (input.taskTimeChunks) mission.taskTimeChunks = { ...(mission.taskTimeChunks ?? {}), ...input.taskTimeChunks };
   if (input.doneTasks !== undefined) mission.doneTasks = input.doneTasks;
   writeDb(db);
   return settle(mission);
