@@ -25,19 +25,6 @@ export function makeTaskKey(subject: string, item: string): string {
 }
 
 /**
- * Extracts subject and item from a task key.
- * Reverse operation of makeTaskKey.
- * 
- * @param taskKey - The combined task key
- * @returns An object with subject and item, or null if key is invalid
- */
-export function parseTaskKey(taskKey: string): { subject: string; item: string } | null {
-  const parts = taskKey.split("|||");
-  if (parts.length !== 2) return null;
-  return { subject: parts[0], item: parts[1] };
-}
-
-/**
  * Parses a raw task string (semicolon or comma-separated) into an array of task items.
  * Handles whitespace trimming and empty item filtering.
  * 

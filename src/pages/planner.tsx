@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { HeroStrip, MiniMetric } from "@/components/ui/premium-components";
-import { cn, todayISO, SUBJECT_COLORS, SUBJECT_LABELS } from "@/lib/utils";
+import { cn, todayISO, SUBJECT_COLORS } from "@/lib/utils";
 import { SUBJECTS_CONFIG, PREDEFINED_TASKS, PRIORITY_COLORS, BACKLOG_SUBJECT_OPTIONS, type BacklogSubject } from "@/lib/constants";
 import { parseTaskString, countDayTasks } from "@/lib/task-utils";
 

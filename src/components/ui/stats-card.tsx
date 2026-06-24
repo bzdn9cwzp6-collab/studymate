@@ -2,43 +2,7 @@ import * as React from "react";
 import { Card, CardContent } from "./card";
 import { cn } from "@/lib/utils";
 
-interface StatsCardProps {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-  unit?: string;
-  iconColor?: string;
-  trend?: string;
-  className?: string;
-}
-
-export function StatsCard({ icon, label, value, unit, iconColor, trend, className }: StatsCardProps) {
-  const baseDivClass = "w-11 h-11 rounded-xl flex items-center justify-center shadow-sm";
-  const divClass = iconColor 
-    ? `${baseDivClass} ${iconColor}` 
-    : `${baseDivClass} bg-primary/10`;
-  
-  return (
-    <Card className={cn("group transition-all duration-200 hover:shadow-md", className)}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className={divClass}>
-            {icon}
-          </div>
-          {trend && (
-            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800/50 px-2 py-1 rounded-full">
-              {trend}
-            </span>
-          )}
-        </div>
-        <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mt-4">{label}</p>
-        <p className="text-[28px] sm:text-[30px] font-black text-foreground mt-1 leading-none tracking-tight">
-          {value}{unit && <span className="text-sm font-semibold text-muted-foreground ml-1">{unit}</span>}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
+// StatsCard removed - use StatPill or premium components instead
 
 interface StatPillProps {
   icon: React.ReactNode;
