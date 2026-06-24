@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import {
   Check, ChevronDown, Pencil, X, CalendarDays, Trophy, Plus, CheckCircle2, Timer, TrendingUp,
 } from "lucide-react";
@@ -39,6 +40,7 @@ function getDayProgress(selectedDateEntry: PlanDay | null): { total: number; don
 
 export default function Planner() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: plan, isLoading } = useGetStudyPlan({ query: { queryKey: getGetStudyPlanQueryKey() } });
   const { data: backlogs } = useGetBacklogs({ query: { queryKey: getGetBacklogsQueryKey() } });
   const updateDay = useUpdatePlanDay();
@@ -56,6 +58,7 @@ export default function Planner() {
   const [editExtras, setEditExtras] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
   const [showBacklogForm, setShowBacklogForm] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [backlogForm, setBacklogForm] = useState<{ missedTask: string; subject: BacklogInputSubject; priority: "high" | "medium" | "low"; date: string }>({ missedTask: "", subject: "reasoning", priority: "medium", date: "" });
 
   const initializeEditing = (day: PlanDay) => {
@@ -84,6 +87,17 @@ export default function Planner() {
           queryClient.invalidateQueries({ queryKey: getGetStudyPlanQueryKey() });
           setSelectedDay(created);
           initializeEditing(created);
+          toast({
+            title: "✓ Plan Created",
+            description: `Plan created for ${new Date(selectedDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to create plan. Please try again.",
+            variant: "destructive",
+          });
         },
       }
     );
@@ -135,20 +149,42 @@ export default function Planner() {
           setEditValues({});
           setEditExtras({});
           setSaving(false);
+          toast({
+            title: "✓ Plan Saved",
+            description: "Your tasks have been updated successfully.",
+          });
           if (selectedDate === today) {
             const tasksPayload: Record<string, string | null> = {};
             SUBJECTS_CONFIG.forEach((s) => { tasksPayload[s.key] = payload[s.key] as string | null; });
             await createDailyMission.mutateAsync({ data: { tasks: tasksPayload } });
             queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+            toast({
+              title: "✓ Daily Mission Updated",
+              description: "Your daily mission has been synced.",
+            });
           }
         },
-        onError: () => setSaving(false),
+        onError: () => {
+          setSaving(false);
+          toast({
+            title: "✗ Error",
+            description: "Failed to save plan. Please try again.",
+            variant: "destructive",
+          });
+        },
       }
     );
   };
 
   const handleAddBacklog = () => {
-    if (!backlogForm.missedTask || !backlogForm.date) return;
+    if (!backlogForm.missedTask || !backlogForm.date) {
+      toast({
+        title: "⚠ Incomplete Form",
+        description: "Please fill in all required fields.",
+        variant: "destructive",
+      });
+      return;
+    }
     createBacklog.mutate(
       { data: backlogForm },
       {
@@ -156,6 +192,17 @@ export default function Planner() {
           queryClient.invalidateQueries({ queryKey: getGetBacklogsQueryKey() });
           setBacklogForm({ missedTask: "", subject: "reasoning", priority: "medium", date: "" });
           setShowBacklogForm(false);
+          toast({
+            title: "✓ Backlog Added",
+            description: `"${backlogForm.missedTask}" added to backlog.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to add backlog. Please try again.",
+            variant: "destructive",
+          });
         },
       }
     );
@@ -163,7 +210,21 @@ export default function Planner() {
 
   const handleResolveBacklog = (id: number) => {
     deleteBacklog.mutate({ id }, {
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetBacklogsQueryKey() }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetBacklogsQueryKey() });
+        setDeleteConfirmId(null);
+        toast({
+          title: "✓ Backlog Resolved",
+          description: "Task moved to completed backlog.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "✗ Error",
+          description: "Failed to resolve backlog. Please try again.",
+          variant: "destructive",
+        });
+      },
     });
   };
 
@@ -560,9 +621,36 @@ export default function Planner() {
                     <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border capitalize ${PRIORITY_COLORS[bl.priority]}`}>
                       {bl.priority}
                     </span>
-                    <Button size="sm" variant="outline" className="gap-1.5 shrink-0 opacity-70 group-hover:opacity-100" onClick={() => handleResolveBacklog(bl.id)}>
-                      <Check className="w-3.5 h-3.5" /> Done
-                    </Button>
+                    <Dialog open={deleteConfirmId === bl.id} onOpenChange={(open) => setDeleteConfirmId(open ? bl.id : null)}>
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline" className="gap-1.5 shrink-0 opacity-70 group-hover:opacity-100">
+                          <Check className="w-3.5 h-3.5" /> Done
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-sm">
+                        <DialogHeader>
+                          <DialogTitle className="text-base">Mark as Complete?</DialogTitle>
+                          <DialogDescription className="text-sm">
+                            Are you sure you want to mark this task as complete? "{bl.missedTask}"
+                          </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2">
+                          <Button
+                            variant="outline"
+                            onClick={() => setDeleteConfirmId(null)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                            onClick={() => handleResolveBacklog(bl.id)}
+                            disabled={deleteBacklog.isPending}
+                          >
+                            {deleteBacklog.isPending ? "Completing..." : "Mark Complete"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 ))}
               </div>

@@ -15,6 +15,7 @@ import {
   type MockScore,
 } from "@/api-client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Award, Target, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MOCK_TYPES, EXAM_TYPES, BACKLOG_SUBJECT_OPTIONS } from "@/lib/constants";
@@ -146,6 +147,7 @@ function testTypeBadge(testType: TestType) {
 
 export default function Mocks() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: mocks, isLoading } = useGetMocks({ query: { queryKey: getGetMocksQueryKey() } });
   const createMock = useCreateMock();
   const updateMock = useUpdateMock();
@@ -153,6 +155,7 @@ export default function Mocks() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [form, setForm] = useState<MockForm>(createDefaultForm());
 
   const allMocks = mocks ?? [];
@@ -195,7 +198,14 @@ export default function Mocks() {
   };
 
   const handleSubmit = () => {
-    if (!form.title.trim() || !form.date) return;
+    if (!form.title.trim() || !form.date) {
+      toast({
+        title: "⚠ Incomplete Form",
+        description: "Please fill in all required fields.",
+        variant: "destructive",
+      });
+      return;
+    }
     const sectionDetails = form.sectionDetails.map(normalizeSectionDetail);
     const aggregateTotalMarks = sectionDetails.reduce((sum, d) => sum + d.totalMarks, 0);
     const aggregateCorrect = sectionDetails.reduce((sum, d) => sum + d.correctAnswers, 0);
@@ -229,6 +239,17 @@ export default function Mocks() {
             setDialogOpen(false);
             setEditingId(null);
             setForm(createDefaultForm());
+            toast({
+              title: "✓ Mock Updated",
+              description: `"${form.title}" has been updated successfully.`,
+            });
+          },
+          onError: () => {
+            toast({
+              title: "✗ Error",
+              description: "Failed to update mock. Please try again.",
+              variant: "destructive",
+            });
           },
         }
       );
@@ -240,6 +261,17 @@ export default function Mocks() {
             queryClient.invalidateQueries({ queryKey: getGetMocksQueryKey() });
             setDialogOpen(false);
             setForm(createDefaultForm());
+            toast({
+              title: "✓ Mock Saved",
+              description: `"${form.title}" has been added successfully.`,
+            });
+          },
+          onError: () => {
+            toast({
+              title: "✗ Error",
+              description: "Failed to save mock. Please try again.",
+              variant: "destructive",
+            });
           },
         }
       );
@@ -252,6 +284,18 @@ export default function Mocks() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetMocksQueryKey() });
+          setDeleteConfirmId(null);
+          toast({
+            title: "✓ Mock Deleted",
+            description: "The mock record has been removed.",
+          });
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to delete mock. Please try again.",
+            variant: "destructive",
+          });
         },
       }
     );
@@ -507,14 +551,40 @@ export default function Mocks() {
                                 >
                                   <Pencil className="w-3.5 h-3.5 text-blue-600" />
                                 </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-8 w-8 p-0 opacity-60 group-hover:opacity-100"
-                                  onClick={() => handleDelete(m.id)}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                                </Button>
+                                <Dialog open={deleteConfirmId === m.id} onOpenChange={(open) => setDeleteConfirmId(open ? m.id : null)}>
+                                  <DialogTrigger asChild>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-8 w-8 p-0 opacity-60 group-hover:opacity-100"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                                    </Button>
+                                  </DialogTrigger>
+                                  <DialogContent className="max-w-sm">
+                                    <DialogHeader>
+                                      <DialogTitle className="text-base">Delete Mock?</DialogTitle>
+                                      <DialogDescription className="text-sm">
+                                        Are you sure you want to delete this mock? This action cannot be undone.
+                                      </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter className="gap-2">
+                                      <Button
+                                        variant="outline"
+                                        onClick={() => setDeleteConfirmId(null)}
+                                      >
+                                        Cancel
+                                      </Button>
+                                      <Button
+                                        className="bg-destructive hover:bg-destructive/90 text-white"
+                                        onClick={() => handleDelete(m.id)}
+                                        disabled={deleteMock.isPending}
+                                      >
+                                        {deleteMock.isPending ? "Deleting..." : "Delete"}
+                                      </Button>
+                                    </DialogFooter>
+                                  </DialogContent>
+                                </Dialog>
                               </div>
                             </td>
                           </tr>

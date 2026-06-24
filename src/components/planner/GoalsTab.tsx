@@ -15,6 +15,7 @@ import {
   type MilestoneType,
 } from "@/api-client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { getGetGoalsQueryKey, getGetWeeklyGoalSummaryQueryKey, getGetStatsQueryKey, getGetDailyMissionQueryKey } from "@/api-client/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,7 @@ const PRIORITY_COLORS: Record<GoalPriority, string> = {
 
 export function GoalsTab() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: goals, isLoading } = useGetGoals();
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
@@ -84,6 +86,8 @@ export function GoalsTab() {
   const [showGoalDialog, setShowGoalDialog] = useState(false);
   const [showMilestoneDialog, setShowMilestoneDialog] = useState(false);
   const [selectedGoalId, setSelectedGoalId] = useState<number | null>(null);
+  const [deleteConfirmGoalId, setDeleteConfirmGoalId] = useState<number | null>(null);
+  const [deleteConfirmMilestoneId, setDeleteConfirmMilestoneId] = useState<string | null>(null);
 
   const [goalForm, setGoalForm] = useState({
     title: "",
@@ -103,7 +107,14 @@ export function GoalsTab() {
   });
 
   const handleCreateGoal = () => {
-    if (!goalForm.title) return;
+    if (!goalForm.title) {
+      toast({
+        title: "⚠ Missing Title",
+        description: "Please enter a goal title.",
+        variant: "destructive",
+      });
+      return;
+    }
     createGoal.mutate(
       { data: goalForm },
       {
@@ -122,13 +133,31 @@ export function GoalsTab() {
             motivation: "",
             status: "Active",
           });
+          toast({
+            title: "✓ Goal Created",
+            description: `"${goalForm.title}" has been added to your goals.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to create goal. Please try again.",
+            variant: "destructive",
+          });
         },
       }
     );
   };
 
   const handleAddMilestone = () => {
-    if (!selectedGoalId || !milestoneForm.title) return;
+    if (!selectedGoalId || !milestoneForm.title) {
+      toast({
+        title: "⚠ Incomplete Form",
+        description: "Please fill in all required fields.",
+        variant: "destructive",
+      });
+      return;
+    }
     addMilestone.mutate(
       { goalId: selectedGoalId, data: milestoneForm },
       {
@@ -144,22 +173,43 @@ export function GoalsTab() {
             targetValue: 0,
             unit: "",
           });
+          toast({
+            title: "✓ Milestone Added",
+            description: `"${milestoneForm.title}" has been added.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to add milestone. Please try again.",
+            variant: "destructive",
+          });
         },
       }
     );
   };
 
   const handleDeleteGoal = (id: number) => {
-    if (window.confirm("Are you sure you want to delete this goal?")) {
-      deleteGoal.mutate({ id }, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetGoalsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetWeeklyGoalSummaryQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
-        },
-      });
-    }
+    deleteGoal.mutate({ id }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetGoalsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetWeeklyGoalSummaryQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+        setDeleteConfirmGoalId(null);
+        toast({
+          title: "✓ Goal Deleted",
+          description: "The goal has been removed.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "✗ Error",
+          description: "Failed to delete goal. Please try again.",
+          variant: "destructive",
+        });
+      },
+    });
   };
 
   const handleRefresh = () => {
@@ -169,6 +219,17 @@ export function GoalsTab() {
         queryClient.invalidateQueries({ queryKey: getGetWeeklyGoalSummaryQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+        toast({
+          title: "✓ Progress Synced",
+          description: "Your goals have been updated.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "✗ Error",
+          description: "Failed to sync progress. Please try again.",
+          variant: "destructive",
+        });
       },
     });
   };
@@ -180,21 +241,42 @@ export function GoalsTab() {
         queryClient.invalidateQueries({ queryKey: getGetWeeklyGoalSummaryQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+        toast({
+          title: "✓ Milestone Updated",
+          description: "Your milestone has been updated.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "✗ Error",
+          description: "Failed to update milestone. Please try again.",
+          variant: "destructive",
+        });
       },
     });
   };
 
   const handleDeleteMilestone = (goalId: number, milestoneId: string) => {
-    if (window.confirm("Are you sure you want to delete this milestone?")) {
-      deleteMilestone.mutate({ goalId, milestoneId }, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetGoalsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetWeeklyGoalSummaryQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
-        },
-      });
-    }
+    deleteMilestone.mutate({ goalId, milestoneId }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetGoalsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetWeeklyGoalSummaryQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+        setDeleteConfirmMilestoneId(null);
+        toast({
+          title: "✓ Milestone Deleted",
+          description: "The milestone has been removed.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "✗ Error",
+          description: "Failed to delete milestone. Please try again.",
+          variant: "destructive",
+        });
+      },
+    });
   };
 
   const getOverallProgress = (goal: Goal) => {
@@ -257,9 +339,36 @@ export function GoalsTab() {
                       </div>
                       <CardTitle className="text-xl font-bold">{goal.title}</CardTitle>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => handleDeleteGoal(goal.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <Dialog open={deleteConfirmGoalId === goal.id} onOpenChange={(open) => setDeleteConfirmGoalId(open ? goal.id : null)}>
+                      <DialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-sm">
+                        <DialogHeader>
+                          <DialogTitle className="text-base">Delete Goal?</DialogTitle>
+                          <DialogDescription className="text-sm">
+                            Are you sure you want to delete "{goal.title}"? This action cannot be undone.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="flex gap-2 justify-end">
+                          <Button
+                            variant="outline"
+                            onClick={() => setDeleteConfirmGoalId(null)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            className="bg-destructive hover:bg-destructive/90 text-white"
+                            onClick={() => handleDeleteGoal(goal.id)}
+                            disabled={deleteGoal.isPending}
+                          >
+                            {deleteGoal.isPending ? "Deleting..." : "Delete"}
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-5">
@@ -325,9 +434,36 @@ export function GoalsTab() {
                                 </div>
                               )}
                               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => handleDeleteMilestone(goal.id, ms.id)}>
-                                  <X className="w-3 h-3" />
-                                </Button>
+                                <Dialog open={deleteConfirmMilestoneId === ms.id} onOpenChange={(open) => setDeleteConfirmMilestoneId(open ? ms.id : null)}>
+                                  <DialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive">
+                                      <X className="w-3 h-3" />
+                                    </Button>
+                                  </DialogTrigger>
+                                  <DialogContent className="max-w-sm">
+                                    <DialogHeader>
+                                      <DialogTitle className="text-base">Delete Milestone?</DialogTitle>
+                                      <DialogDescription className="text-sm">
+                                        Are you sure you want to delete "{ms.title}"? This action cannot be undone.
+                                      </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="flex gap-2 justify-end">
+                                      <Button
+                                        variant="outline"
+                                        onClick={() => setDeleteConfirmMilestoneId(null)}
+                                      >
+                                        Cancel
+                                      </Button>
+                                      <Button
+                                        className="bg-destructive hover:bg-destructive/90 text-white"
+                                        onClick={() => handleDeleteMilestone(goal.id, ms.id)}
+                                        disabled={deleteMilestone.isPending}
+                                      >
+                                        {deleteMilestone.isPending ? "Deleting..." : "Delete"}
+                                      </Button>
+                                    </div>
+                                  </DialogContent>
+                                </Dialog>
                               </div>
                             </div>
                             <Progress

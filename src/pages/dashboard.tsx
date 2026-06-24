@@ -16,6 +16,7 @@ import {
   useGetMocks, getGetMocksQueryKey,
   type DailyMission,
 } from "@/api-client";
+import { useToast } from "@/hooks/use-toast";
 import { formatStopwatch } from "@/lib/time-utils";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -153,6 +154,7 @@ function TodayMocks() {
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: stats } = useGetStats({ query: { queryKey: getGetStatsQueryKey() } });
   const { data: mission } = useGetDailyMission({ query: { queryKey: getGetDailyMissionQueryKey() } });
   const { data: strengthMap } = useGetStrengthMap(undefined, { query: { queryKey: getGetStrengthMapQueryKey() } });
@@ -177,18 +179,25 @@ export default function Dashboard() {
 
     const timeout = setTimeout(() => {
       const doneKeys = new Set(mission.doneTasks ?? []);
+      let pendingTasks = 0;
       SUBJECTS_CONFIG.forEach((s) => {
         const taskText = mission.tasks?.[s.key as keyof typeof mission.tasks];
         if (!taskText) return;
         taskText.split(/;|,/).map((item) => item.trim()).filter(Boolean).forEach((item) => {
           const taskKey = makeTaskKey(s.key, item);
           if (!doneKeys.has(taskKey)) {
+            pendingTasks++;
             createBacklog.mutate(
               { data: { missedTask: item, subject: SUBJECT_TO_BACKLOG_MAP[s.key], priority: "high", date: new Date().toISOString().split("T")[0] } },
               {
                 onSuccess: () => {
                   queryClient.invalidateQueries({ queryKey: getGetBacklogsQueryKey() });
                   queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+                  toast({
+                    title: "⚠ Task Moved to Backlog",
+                    description: `"${item}" has been added to your backlog.`,
+                    variant: "destructive",
+                  });
                 },
               }
             );
@@ -198,7 +207,7 @@ export default function Dashboard() {
     }, timeUntilEnd > 0 ? timeUntilEnd : 0);
 
     return () => clearTimeout(timeout);
-  }, [mission, createBacklog, queryClient]);
+  }, [mission, createBacklog, queryClient, toast]);
 
   const handleCheck = useCallback((key: string, checked: boolean) => {
     setCheckedTasks((prev) => {
@@ -208,11 +217,24 @@ export default function Dashboard() {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+          if (checked) {
+            toast({
+              title: "✓ Task Complete",
+              description: "Great job! Task marked as done.",
+            });
+          }
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to update task. Please try again.",
+            variant: "destructive",
+          });
         },
       });
       return next;
     });
-  }, [saveMission, queryClient]);
+  }, [saveMission, queryClient, toast]);
 
   const taskStats = useMemo(() => getTaskStats(mission), [mission?.tasks, mission?.doneTasks]);
   const taskItems = useMemo(() => getMissionTasks(mission, false), [mission?.tasks]);

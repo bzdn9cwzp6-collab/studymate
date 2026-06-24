@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useGetStrengthMap, getGetStrengthMapQueryKey, useUpdateStrengthMap } from "@/api-client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Target, TrendingUp, AlertCircle, CheckCircle2 } from "lucide-react";
@@ -59,6 +60,7 @@ function SubjectLegend() {
 
 export default function StrengthMap() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [exam, setExam] = useState<Exam>("prelims");
   const { data: strengths, isLoading } = useGetStrengthMap(
     { exam },
@@ -71,7 +73,23 @@ export default function StrengthMap() {
     const nextLevel = STRENGTH_LEVEL_CYCLE[nextIndex];
     updateMap.mutate(
       { data: { entries: [{ topic, subject, level: nextLevel, exam }] } },
-      { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetStrengthMapQueryKey() }) }
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetStrengthMapQueryKey() });
+          const nextCfg = STRENGTH_LEVELS[nextLevel];
+          toast({
+            title: "✓ Level Updated",
+            description: `"${topic}" is now ${nextCfg.label}.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to update strength level. Please try again.",
+            variant: "destructive",
+          });
+        },
+      }
     );
   };
 

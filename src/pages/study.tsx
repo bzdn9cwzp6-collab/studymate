@@ -19,6 +19,7 @@ import {
   useGetDailyMission,
 } from "@/api-client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import {
   CheckCircle2, Clock, Flame, ListTodo, Pause, Play,
   RotateCcw, Sparkles, Timer, TrendingUp, Plus, Trash2,
@@ -44,6 +45,7 @@ const FOCUS_GOAL_SECONDS = FOCUS_GOAL_MINUTES * 60;
 
 export default function Study() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: stats } = useGetStats({ query: { queryKey: getGetStatsQueryKey() } });
   const { data: mission } = useGetDailyMission({ query: { queryKey: getGetDailyMissionQueryKey() } });
   const saveMission = useCreateDailyMission();
@@ -68,6 +70,7 @@ export default function Study() {
   const [manualMinutes, setManualMinutes] = useState("00");
   const [manualSeconds, setManualSeconds] = useState("00");
   const [manualTimeError, setManualTimeError] = useState("");
+  const [deleteConfirmChunkId, setDeleteConfirmChunkId] = useState<string | null>(null);
 
   useEffect(() => {
     if (showManualLog) {
@@ -170,6 +173,17 @@ export default function Study() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+        toast({
+          title: "✓ Study Time Logged",
+          description: `${addedMinutes}m logged for ${task.label}.`,
+        });
+      },
+      onError: () => {
+        toast({
+          title: "✗ Error",
+          description: "Failed to log study time. Please try again.",
+          variant: "destructive",
+        });
       }
     });
   }, [mission, saveMission, queryClient]);
@@ -221,13 +235,32 @@ export default function Study() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+        setDeleteConfirmChunkId(null);
+        toast({
+          title: "✓ Session Deleted",
+          description: "Study session has been removed.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "✗ Error",
+          description: "Failed to delete session. Please try again.",
+          variant: "destructive",
+        });
       }
     });
   };
 
   const handleAddTimeManually = () => {
     setManualTimeError("");
-    if (!selectedTask) return;
+    if (!selectedTask) {
+      toast({
+        title: "⚠ No Task Selected",
+        description: "Please select a task first.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const normalizeTimePart = (value: string) => value.replace(/[^0-9]/g, "").slice(0, 2).padStart(2, "0");
     const hoursValue = normalizeTimePart(manualHours);
@@ -260,11 +293,21 @@ export default function Study() {
     const seconds = parseManualTime();
     if (seconds < 0) {
       setManualTimeError("Invalid time. Enter HH:MM:SS with two digits each.");
+      toast({
+        title: "✗ Invalid Time Format",
+        description: "Please enter valid time as HH:MM:SS.",
+        variant: "destructive",
+      });
       return;
     }
 
     if (seconds === 0) {
       setManualTimeError("Time must be greater than 00:00:00");
+      toast({
+        title: "✗ Time Must Be Greater Than Zero",
+        description: "Please enter a time greater than 00:00:00.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -274,13 +317,6 @@ export default function Study() {
     setManualMinutes("00");
     setManualSeconds("00");
     setShowManualLog(false);
-    
-    // Show success toast
-    const toast = document.createElement("div");
-    toast.className = "fixed bottom-4 right-4 bg-emerald-500 text-white px-4 py-2 rounded-lg shadow-lg z-50";
-    toast.textContent = `Added ${formatStopwatch(seconds)} to ${selectedTask.label}`;
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
   };
 
   // Progress for the ring: how far into a 25-min focus block since the
@@ -593,14 +629,40 @@ export default function Study() {
                                 <p className="text-sm font-semibold text-foreground">{formatStopwatch(chunk.seconds)}</p>
                                 <p className="text-[11px] text-muted-foreground">{new Date(chunk.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</p>
                               </div>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-destructive"
-                                onClick={() => handleDeleteTaskChunk(chunk.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                              <Dialog open={deleteConfirmChunkId === chunk.id} onOpenChange={(open) => setDeleteConfirmChunkId(open ? chunk.id : null)}>
+                                <DialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-destructive"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-sm">
+                                  <DialogHeader>
+                                    <DialogTitle className="text-base">Delete Session?</DialogTitle>
+                                    <DialogDescription className="text-sm">
+                                      Are you sure you want to delete this study session? ({formatStopwatch(chunk.seconds)}) This action cannot be undone.
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <div className="flex gap-2 justify-end">
+                                    <Button
+                                      variant="outline"
+                                      onClick={() => setDeleteConfirmChunkId(null)}
+                                    >
+                                      Cancel
+                                    </Button>
+                                    <Button
+                                      className="bg-destructive hover:bg-destructive/90 text-white"
+                                      onClick={() => handleDeleteTaskChunk(chunk.id)}
+                                      disabled={saveMission.isPending}
+                                    >
+                                      {saveMission.isPending ? "Deleting..." : "Delete"}
+                                    </Button>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
                             </div>
                           </div>
                         ))}
