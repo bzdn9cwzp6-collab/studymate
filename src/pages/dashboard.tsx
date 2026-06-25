@@ -320,7 +320,7 @@ export default function Dashboard() {
                     <div className="flex flex-col items-end gap-1.5">
                       <div className="flex items-center gap-3">
                         <span className="text-sm font-bold text-foreground">
-                          {taskStats.done}/{taskStats.total || SUBJECTS_CONFIG.length} Completed
+                          {taskStats.done}/{taskStats.total || 0} Completed
                         </span>
                         <div className="w-32 bg-muted rounded-full h-3 overflow-hidden">
                           <div 
