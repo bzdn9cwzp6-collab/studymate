@@ -322,7 +322,8 @@ export default function Study() {
   // Progress for the ring: how far into a 25-min focus block since the
   // current run started. Loops every FOCUS_GOAL_SECONDS so it always animates.
   const sessionDelta = elapsedSeconds;
-  const ringProgress = Math.min(1, (sessionDelta % FOCUS_GOAL_SECONDS) / FOCUS_GOAL_SECONDS);
+  const ringProgress = 0
+      // Math.min(1, (sessionDelta % FOCUS_GOAL_SECONDS) / FOCUS_GOAL_SECONDS);
 
   const timerLabel = formatStopwatch(elapsedSeconds);
   const statusLabel = isRunning
@@ -823,15 +824,6 @@ function ProgressRing({
         )}
       />
       <svg width={size} height={size} className="relative -rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          stroke="currentColor"
-          strokeWidth={stroke}
-          fill="none"
-          className="text-muted/40"
-        />
         <circle
           cx={size / 2}
           cy={size / 2}
