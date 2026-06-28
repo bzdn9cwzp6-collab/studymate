@@ -32,3 +32,20 @@ export interface Progress {
   totalMistakes: number;
   weeklyMockCount?: number;
 }
+
+export interface MockChartPoint {
+  date: string;
+  score: number;
+  mockType: string;
+  title?: string;
+}
+
+export interface WeeklyReport {
+  id: number;
+  weekLabel: string;
+  submittedAt: string;
+  selfRating?: number | null;
+  totalHours?: number | null;
+  mocksAttempted?: number | null;
+  notes?: string | null;
+}

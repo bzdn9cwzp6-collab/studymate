@@ -383,10 +383,6 @@ function settle<T>(value: T): Promise<T> {
 // User
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves the current user profile.
- * @returns The user object
- */
 export async function dbGetMe(): Promise<User> {
   return settle(readDb().user);
 }
@@ -395,10 +391,6 @@ export async function dbGetMe(): Promise<User> {
 // Daily Mission
 // ---------------------------------------------------------------------------
 
-/**
- * Creates an empty time log with all time values set to zero.
- * @returns Empty time log object
- */
 function emptyTimeLog(): Required<TimeLog> {
   return {
     reasoningSupport: 0, reasoningSelf: 0,
@@ -418,11 +410,11 @@ function getTaskTotals(mission: DailyMission) {
   let total = 0;
   let completed = 0;
 
-  Object.entries(mission.tasks ?? {}).forEach(([subject, raw]) => {
+  Object.entries(mission.tasks ?? {}).forEach(([, raw]) => {
     if (!raw) return;
     raw.split(/;|,/).map((item) => item.trim()).filter(Boolean).forEach((item) => {
       total += 1;
-      if (doneKeys.has(`${subject}|||${item}`)) completed += 1;
+      if (doneKeys.has(`${Object.keys(mission.tasks ?? {}).find(k => (mission.tasks as Record<string, string | undefined> | undefined)?.[k]?.includes(item)) ?? ""}|||${item}`)) completed += 1;
     });
   });
 
@@ -457,10 +449,6 @@ function getOrCreateTodayMission(db: Db): DailyMission {
   return mission;
 }
 
-/**
- * Retrieves the current day's daily mission, creating it if needed.
- * @returns The daily mission for today
- */
 export async function dbGetDailyMission(): Promise<DailyMission> {
   const db = readDb();
   const mission = getOrCreateTodayMission(db);
@@ -468,22 +456,11 @@ export async function dbGetDailyMission(): Promise<DailyMission> {
   return settle(mission);
 }
 
-/**
- * Retrieves all daily missions.
- * @returns Array of all daily missions
- */
 export async function dbGetDailyMissions(): Promise<DailyMission[]> {
   const db = readDb();
   return settle([...db.dailyMissions].sort((a, b) => (a.date < b.date ? -1 : 1)));
 }
 
-/**
- * Creates or updates a daily mission.
- * Automatically removes backlogs when tasks are marked as complete.
- *
- * @param input - Daily mission input data
- * @returns The created or updated daily mission
- */
 export async function dbCreateDailyMission(input: DailyMissionInput): Promise<DailyMission> {
   const db = readDb();
   const mission = getOrCreateTodayMission(db);
@@ -536,13 +513,6 @@ export async function dbCreateDailyMission(input: DailyMissionInput): Promise<Da
   return settle(mission);
 }
 
-/**
- * Submits a daily mission and marks it as completed.
- * Automatically creates backlogs for any incomplete tasks on this date.
- *
- * @param input - Mission submission data including time logs and goal
- * @returns The submitted daily mission
- */
 export async function dbSubmitDailyMission(input: SubmitMissionInput): Promise<DailyMission> {
   const db = readDb();
   let mission = db.dailyMissions.find((m) => m.date === input.date);
@@ -568,21 +538,11 @@ export async function dbSubmitDailyMission(input: SubmitMissionInput): Promise<D
 // Study Plan
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves the entire study plan (all planned days).
- * @returns Array of planned study days
- */
 export async function dbGetStudyPlan(): Promise<PlanDay[]> {
   const db = readDb();
   return settle([...db.planDays].sort((a, b) => a.dayNumber - b.dayNumber));
 }
 
-/**
- * Updates a specific plan day in the study plan.
- * @param dayNumber - The day number (1-based index) to update
- * @param input - Updated plan day data
- * @returns The updated plan day
- */
 export async function dbUpdatePlanDay(dayNumber: number, input: PlanDayInput): Promise<PlanDay> {
   const db = readDb();
   const day = db.planDays.find((d) => d.dayNumber === dayNumber);
@@ -592,11 +552,6 @@ export async function dbUpdatePlanDay(dayNumber: number, input: PlanDayInput): P
   return settle(day);
 }
 
-/**
- * Creates a new plan day in the study plan.
- * @param input - Contains the date for the new plan day
- * @returns The created plan day
- */
 export async function dbCreatePlanDay(input: { date: string }): Promise<PlanDay> {
   const db = readDb();
   const existing = db.planDays.find((d) => d.date === input.date);
@@ -625,10 +580,6 @@ export async function dbCreatePlanDay(input: { date: string }): Promise<PlanDay>
 // Backlogs
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves all backlog items.
- * @returns Array of backlog items
- */
 export async function dbGetBacklogs(): Promise<Backlog[]> {
   const db = readDb();
   return settle(
@@ -638,11 +589,6 @@ export async function dbGetBacklogs(): Promise<Backlog[]> {
   );
 }
 
-/**
- * Creates a new backlog item.
- * @param input - Backlog item data
- * @returns The created backlog item
- */
 export async function dbCreateBacklog(input: BacklogInput): Promise<Backlog> {
   const db = readDb();
   const backlog: Backlog = {
@@ -658,11 +604,6 @@ export async function dbCreateBacklog(input: BacklogInput): Promise<Backlog> {
   return settle(backlog);
 }
 
-/**
- * Deletes a backlog item by ID.
- * @param id - The backlog item ID to delete
- * @returns Result object indicating success
- */
 export async function dbDeleteBacklog(id: number): Promise<{ success: boolean }> {
   const db = readDb();
   const backlog = db.backlogs.find((b) => b.id === id);
@@ -675,20 +616,11 @@ export async function dbDeleteBacklog(id: number): Promise<{ success: boolean }>
 // Mocks
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves all mock test scores.
- * @returns Array of mock test scores
- */
 export async function dbGetMocks(): Promise<MockScore[]> {
   const db = readDb();
   return settle([...db.mocks].sort((a, b) => (a.date < b.date ? 1 : -1)));
 }
 
-/**
- * Creates a new mock test score record.
- * @param input - Mock test score input data
- * @returns The created mock score
- */
 export async function dbCreateMock(input: MockScoreInput): Promise<MockScore> {
   const db = readDb();
   const wrongAnswers = Math.min(input.wrongAnswers, input.attemptedQuestions);
@@ -718,11 +650,6 @@ export async function dbCreateMock(input: MockScoreInput): Promise<MockScore> {
   return settle(mock);
 }
 
-/**
- * Deletes a mock test score by ID.
- * @param id - The mock test ID to delete
- * @returns Result object indicating success
- */
 export async function dbDeleteMock(id: number): Promise<{ success: boolean }> {
   const db = readDb();
   const before = db.mocks.length;
@@ -731,12 +658,6 @@ export async function dbDeleteMock(id: number): Promise<{ success: boolean }> {
   return settle({ success: db.mocks.length < before });
 }
 
-/**
- * Updates an existing mock test score record.
- * @param id - The mock test ID to update
- * @param input - Updated mock test score data
- * @returns The updated mock score
- */
 export async function dbUpdateMock(id: number, input: MockScoreInput): Promise<MockScore> {
   const db = readDb();
   const wrongAnswers = Math.min(input.wrongAnswers, input.attemptedQuestions);
@@ -768,10 +689,6 @@ export async function dbUpdateMock(id: number, input: MockScoreInput): Promise<M
   return settle(updated);
 }
 
-/**
- * Retrieves mock test scores formatted for chart visualization.
- * @returns Array of mock chart data points
- */
 export async function dbGetMocksChart(): Promise<MockChartPoint[]> {
   const db = readDb();
   return settle(
@@ -785,22 +702,12 @@ export async function dbGetMocksChart(): Promise<MockChartPoint[]> {
 // Strength Map
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves the strength map entries for a specific exam.
- * @param exam - Optional exam type filter ('prelims' or 'mains')
- * @returns Array of strength entries
- */
 export async function dbGetStrengthMap(exam?: "prelims" | "mains"): Promise<StrengthEntry[]> {
   const db = readDb();
   const entries = exam ? db.strengthEntries.filter((e) => e.exam === exam) : db.strengthEntries;
   return settle([...entries]);
 }
 
-/**
- * Updates multiple strength map entries.
- * @param entries - Array of strength entries to update
- * @returns Updated strength entries
- */
 export async function dbUpdateStrengthMap(entries: StrengthEntryUpdate[]): Promise<StrengthEntry[]> {
   const db = readDb();
   for (const update of entries) {
@@ -821,20 +728,11 @@ export async function dbUpdateStrengthMap(entries: StrengthEntryUpdate[]): Promi
 // Mistakes
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves all recorded mistakes.
- * @returns Array of mistakes
- */
 export async function dbGetMistakes(): Promise<Mistake[]> {
   const db = readDb();
   return settle([...db.mistakes].sort((a, b) => (a.date < b.date ? 1 : -1)));
 }
 
-/**
- * Creates a new mistake record.
- * @param input - Mistake data
- * @returns The created mistake
- */
 export async function dbCreateMistake(input: MistakeInput): Promise<Mistake> {
   const db = readDb();
   const mistake: Mistake = {
@@ -853,10 +751,6 @@ export async function dbCreateMistake(input: MistakeInput): Promise<Mistake> {
 // Progress
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves overall study progress data.
- * @returns Progress metrics including completion percentages and study streaks
- */
 export async function dbGetProgress(): Promise<Progress> {
   const db = readDb();
   const weeklyMockCount = db.mocks.filter((m) => {
@@ -875,11 +769,6 @@ export async function dbGetProgress(): Promise<Progress> {
   });
 }
 
-/**
- * Updates the user's daily self-rating.
- * @param rating - Self rating value
- * @returns Updated progress metrics
- */
 export async function dbUpdateSelfRating(rating: number): Promise<Progress> {
   const db = readDb();
   db.selfRating = rating;
@@ -891,10 +780,6 @@ export async function dbUpdateSelfRating(rating: number): Promise<Progress> {
 // Stats & History
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves comprehensive study statistics.
- * @returns Study statistics including total hours, accuracy, and subject breakdowns
- */
 export async function dbGetStats(): Promise<StudyStats> {
   const db = readDb();
   // Count days where user logged any time (minutes > 0)
@@ -993,10 +878,6 @@ export async function dbGetStats(): Promise<StudyStats> {
   });
 }
 
-/**
- * Retrieves study history data points for visualization.
- * @returns Array of study history points
- */
 export async function dbGetStudyHistory(): Promise<StudyHistoryPoint[]> {
   const db = readDb();
   return settle(
@@ -1012,14 +893,6 @@ export async function dbGetStudyHistory(): Promise<StudyHistoryPoint[]> {
 // Weekly Reports
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves all weekly performance reports.
- * @returns Array of weekly reports
- */
-/**
- * Retrieves all weekly performance reports.
- * @returns Array of weekly reports
- */
 export async function dbGetReports(): Promise<WeeklyReport[]> {
   const db = readDb();
 
@@ -1063,20 +936,11 @@ export async function dbGetReports(): Promise<WeeklyReport[]> {
 // Goals
 // ---------------------------------------------------------------------------
 
-/**
- * Retrieves all user goals.
- * @returns Array of goals
- */
 export async function dbGetGoals(): Promise<Goal[]> {
   const db = readDb();
   return settle([...db.goals].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
 }
 
-/**
- * Creates a new goal.
- * @param input - Goal data
- * @returns The created goal
- */
 export async function dbCreateGoal(input: GoalInput): Promise<Goal> {
   const db = readDb();
   const now = new Date().toISOString();
@@ -1098,12 +962,6 @@ export async function dbCreateGoal(input: GoalInput): Promise<Goal> {
   return settle(goal);
 }
 
-/**
- * Updates an existing goal.
- * @param id - The goal ID to update
- * @param input - Updated goal data
- * @returns The updated goal
- */
 export async function dbUpdateGoal(id: number, input: GoalInput): Promise<Goal> {
   const db = readDb();
   const goal = db.goals.find((g) => g.id === id);
@@ -1122,9 +980,6 @@ export async function dbUpdateGoal(id: number, input: GoalInput): Promise<Goal> 
   return settle(goal);
 }
 
-/**
- * Adds a milestone to a goal.
- */
 export async function dbAddMilestone(goalId: number, input: MilestoneInput): Promise<Goal> {
   const db = readDb();
   const goal = db.goals.find((g) => g.id === goalId);
@@ -1151,9 +1006,6 @@ export async function dbAddMilestone(goalId: number, input: MilestoneInput): Pro
   return settle(goal);
 }
 
-/**
- * Updates an existing milestone.
- */
 export async function dbUpdateMilestone(goalId: number, milestoneId: string, input: Partial<MilestoneInput>): Promise<Goal> {
   const db = readDb();
   const goal = db.goals.find((g) => g.id === goalId);
@@ -1174,9 +1026,6 @@ export async function dbUpdateMilestone(goalId: number, milestoneId: string, inp
   return settle(goal);
 }
 
-/**
- * Deletes a milestone.
- */
 export async function dbDeleteMilestone(goalId: number, milestoneId: string): Promise<Goal> {
   const db = readDb();
   const goal = db.goals.find((g) => g.id === goalId);
@@ -1189,9 +1038,6 @@ export async function dbDeleteMilestone(goalId: number, milestoneId: string): Pr
   return settle(goal);
 }
 
-/**
- * Updates goal progress based on existing study data and mocks.
- */
 async function updateGoalProgress(goal: Goal, db: Db) {
   const now = new Date();
   const today = todayISO();
@@ -1252,9 +1098,6 @@ async function updateGoalProgress(goal: Goal, db: Db) {
   }
 }
 
-/**
- * Trigger update of all active goals.
- */
 export async function dbRefreshAllGoals(): Promise<Goal[]> {
   const db = readDb();
   for (const goal of db.goals) {
@@ -1266,9 +1109,6 @@ export async function dbRefreshAllGoals(): Promise<Goal[]> {
   return settle(db.goals);
 }
 
-/**
- * Generates the weekly summary.
- */
 export async function dbGetWeeklyGoalSummary(): Promise<WeeklyGoalSummary | null> {
   const db = readDb();
   const now = new Date();
@@ -1321,11 +1161,6 @@ export async function dbGetWeeklyGoalSummary(): Promise<WeeklyGoalSummary | null
   });
 }
 
-/**
- * Deletes a goal by ID.
- * @param id - The goal ID to delete
- * @returns Result object indicating success
- */
 export async function dbDeleteGoal(id: number): Promise<DeleteResult> {
   const db = readDb();
   const before = db.goals.length;
@@ -1338,9 +1173,6 @@ export async function dbDeleteGoal(id: number): Promise<DeleteResult> {
 // Reset (handy for debugging; not wired into the UI)
 // ---------------------------------------------------------------------------
 
-/**
- * Resets all data to seed defaults. Useful for development and testing.
- */
 export function dbReset(): void {
   writeDb(buildSeedDb());
 }
