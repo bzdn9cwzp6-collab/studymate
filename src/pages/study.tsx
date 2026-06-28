@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import {
-  CheckCircle2, Clock, Flame, ListTodo, Pause, Play,
+  CheckCircle2, Circle, Clock, Flame, ListTodo, Pause, Play,
   RotateCcw, Sparkles, Timer, TrendingUp, Plus, Trash2,
 } from "lucide-react";
 import { SUBJECTS_CONFIG, SUBJECT_KEY_MAP } from "@/lib/constants";
@@ -49,6 +50,43 @@ export default function Study() {
   const { data: stats } = useGetStats({ query: { queryKey: getGetStatsQueryKey() } });
   const { data: mission } = useGetDailyMission({ query: { queryKey: getGetDailyMissionQueryKey() } });
   const saveMission = useCreateDailyMission();
+
+  // Task completion state
+  const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>({});
+
+  // Sync task completion state with mission doneTasks
+  useEffect(() => {
+    const doneKeys = mission?.doneTasks ?? [];
+    setCheckedTasks(doneKeys.reduce((acc, key) => ({ ...acc, [key]: true }), {} as Record<string, boolean>));
+  }, [mission?.doneTasks]);
+
+  // Handle task completion
+  const handleCheck = useCallback((key: string, checked: boolean) => {
+    setCheckedTasks((prev) => {
+      const next = { ...prev, [key]: checked };
+      const doneKeys = Object.entries(next).filter(([, v]) => v).map(([k]) => k);
+      saveMission.mutate({ data: { doneTasks: doneKeys } }, {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+          if (checked) {
+            toast({
+              title: "✓ Task Complete",
+              description: "Great job! Task marked as done.",
+            });
+          }
+        },
+        onError: () => {
+          toast({
+            title: "✗ Error",
+            description: "Failed to update task. Please try again.",
+            variant: "destructive",
+          });
+        },
+      });
+      return next;
+    });
+  }, [saveMission, queryClient, toast]);
 
   // Timer from context (persists across navigation)
   const {
@@ -738,6 +776,91 @@ export default function Study() {
                             />
                           </div>
                         </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Daily Mission Tasks */}
+            <Card className="border-border/60 shadow-sm">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                      <CheckCircle2 className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-foreground leading-tight">Daily Mission</p>
+                      <p className="text-[11px] text-muted-foreground">Mark tasks as complete</p>
+                    </div>
+                  </div>
+                </div>
+
+                {todayTasks.length === 0 ? (
+                  <div className="text-center py-8 border border-dashed border-border/60 rounded-xl bg-muted/10">
+                    <ListTodo className="w-7 h-7 text-muted-foreground/60 mx-auto mb-2" />
+                    <p className="text-sm font-medium text-muted-foreground">No tasks planned</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {todayTasks.map((task) => {
+                      const taskKey = makeTaskKey(task.subject, task.item);
+                      const checked = !!checkedTasks[taskKey];
+                      const colors = SUBJECTS_CONFIG.find((s) => s.key === task.subject || s.label === task.subject);
+                      return (
+                        <label
+                          key={taskKey}
+                          htmlFor={`task-${taskKey}`}
+                          className={`flex items-start gap-3 rounded-lg border p-3 transition-all duration-200 cursor-pointer group
+                            ${
+                              checked
+                                ? "bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50"
+                                : "bg-background border-border/70 hover:border-primary/40 hover:shadow-sm"
+                            }`}
+                        >
+                          <Checkbox
+                            id={`task-${taskKey}`}
+                            checked={checked}
+                            onCheckedChange={(v) => handleCheck(taskKey, !!v)}
+                            className="mt-0.5 rounded-full"
+                            aria-label={`Mark ${task.label}: ${task.item} as ${checked ? 'incomplete' : 'complete'}`}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                                {task.label}
+                              </span>
+                              <Badge
+                                variant={checked ? "secondary" : "outline"}
+                                className={`h-5 rounded-full text-[10px] ${
+                                  checked
+                                    ? "bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50"
+                                    : ""
+                                }`}
+                                role="img"
+                                aria-label={`Task status: ${checked ? 'completed' : 'pending'}`}
+                              >
+                                {checked ? "✓ Done" : "○ Pending"}
+                              </Badge>
+                            </div>
+                            <p
+                              className={`text-sm mt-1.5 leading-snug break-words ${
+                                checked
+                                  ? "line-through text-muted-foreground"
+                                  : "text-foreground font-medium"
+                              }`}
+                            >
+                              {task.item}
+                            </p>
+                          </div>
+                          {checked ? (
+                            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                          ) : (
+                            <Circle className="w-4 h-4 text-muted-foreground/30 shrink-0 mt-1" />
+                          )}
+                        </label>
                       );
                     })}
                   </div>

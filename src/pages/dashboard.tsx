@@ -56,53 +56,68 @@ function TaskList({
     );
   }
 
+  const pendingCount = tasks.filter((task) => !checkedTasks[makeTaskKey(task.subject, task.item)]).length;
+  const showDivider = pendingCount > 0 && pendingCount < tasks.length;
+
   return (
     <div className="space-y-3">
-      {tasks.map((task) => {
+      {tasks.map((task, index) => {
         const taskKey = makeTaskKey(task.subject, task.item);
         const checked = !!checkedTasks[taskKey];
         const colors = SUBJECT_COLORS[task.subject];
+        const shouldShowDivider = showDivider && index === pendingCount;
+
         return (
-          <label
-            key={taskKey}
-            htmlFor={taskKey}
-            className={`flex items-start gap-3 rounded-xl border p-3.5 transition-all duration-200 cursor-pointer group
-              ${checked
-                ? "bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50"
-                : "bg-card border-border/70 hover:border-primary/40 hover:shadow-sm"
-              }`}
-          >
-            <Checkbox
-              id={taskKey}
-              checked={checked}
-              onCheckedChange={(v) => onCheck(taskKey, !!v)}
-              className="mt-0.5 rounded-full"
-              aria-label={`Mark ${task.label}: ${task.item} as ${checked ? 'incomplete' : 'complete'}`}
-            />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-[10px] font-black uppercase tracking-wider ${colors.text}`}>
-                  {task.label}
+          <div key={taskKey}>
+            {shouldShowDivider && (
+              <div className="flex items-center gap-3 py-2">
+                <div className="h-px flex-1 bg-border/70" />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                  Completed
                 </span>
-              <Badge 
-                variant={checked ? "secondary" : "outline"} 
-                className={`h-5 rounded-full text-[10px] ${checked ? "bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50" : ""}`}
-                role="img"
-                aria-label={`Task status: ${checked ? 'completed' : 'pending'}`}
-              >
-                {checked ? "✓ Done" : "○ Pending"}
-                </Badge>
+                <div className="h-px flex-1 bg-border/70" />
               </div>
-              <p className={`text-sm mt-1.5 leading-snug break-words ${checked ? "line-through text-muted-foreground" : "text-foreground font-medium"}`}>
-                {task.item}
-              </p>
-            </div>
-            {checked ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            ) : (
-              <Circle className="w-4 h-4 text-muted-foreground/30 shrink-0 mt-1" />
             )}
-          </label>
+            <label
+              htmlFor={taskKey}
+              className={`flex items-start gap-3 rounded-xl border p-3.5 transition-all duration-200 cursor-pointer group
+                ${checked
+                  ? "bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/50"
+                  : "bg-card border-border/70 hover:border-primary/40 hover:shadow-sm"
+                }`}
+            >
+              <Checkbox
+                id={taskKey}
+                checked={checked}
+                onCheckedChange={(v) => onCheck(taskKey, !!v)}
+                className="mt-0.5 rounded-full"
+                aria-label={`Mark ${task.label}: ${task.item} as ${checked ? 'incomplete' : 'complete'}`}
+              />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`text-[10px] font-black uppercase tracking-wider ${colors.text}`}>
+                    {task.label}
+                  </span>
+                <Badge 
+                  variant={checked ? "secondary" : "outline"} 
+                  className={`h-5 rounded-full text-[10px] ${checked ? "bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50" : ""}`}
+                  role="img"
+                  aria-label={`Task status: ${checked ? 'completed' : 'pending'}`}
+                >
+                  {checked ? "✓ Done" : "○ Pending"}
+                  </Badge>
+                </div>
+                <p className={`text-sm mt-1.5 leading-snug break-words ${checked ? "line-through text-muted-foreground" : "text-foreground font-medium"}`}>
+                  {task.item}
+                </p>
+              </div>
+              {checked ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              ) : (
+                <Circle className="w-4 h-4 text-muted-foreground/30 shrink-0 mt-1" />
+              )}
+            </label>
+          </div>
         );
       })}
     </div>
@@ -197,6 +212,11 @@ export default function Dashboard() {
 
   const taskStats = useMemo(() => getTaskStats(mission), [mission?.tasks, mission?.doneTasks]);
   const taskItems = useMemo(() => getMissionTasks(mission, false), [mission?.tasks]);
+  const orderedTaskItems = useMemo(() => {
+    const pendingTasks = taskItems.filter((task) => !checkedTasks[makeTaskKey(task.subject, task.item)]);
+    const doneTasks = taskItems.filter((task) => checkedTasks[makeTaskKey(task.subject, task.item)]);
+    return [...pendingTasks, ...doneTasks];
+  }, [taskItems, checkedTasks]);
   const avgAccuracy = stats?.avgAccuracy ?? stats?.accuracy ?? 0;
   const predictedScore = stats?.predictedScore ?? "—";
   // derive today's logged seconds from per-task time log (taskTimeLog stores seconds)
@@ -336,7 +356,13 @@ export default function Dashboard() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-6">
-                  <TaskList tasks={taskItems} checkedTasks={checkedTasks} onCheck={handleCheck} />
+                  <div className="mb-4 flex items-center justify-between rounded-xl bg-muted/40 px-3 py-2">
+                    <p className="text-sm font-semibold text-foreground">Pending tasks first, completed tasks below</p>
+                    <Badge variant="outline" className="rounded-full text-[10px]">
+                      {taskStats.done}/{taskStats.total || 0} done
+                    </Badge>
+                  </div>
+                  <TaskList tasks={orderedTaskItems} checkedTasks={checkedTasks} onCheck={handleCheck} />
                 </CardContent>
               </Card>
             </section>
