@@ -7,10 +7,10 @@ import {
   type Goal,
   type WeeklyGoalSummary,
 } from "@/api-client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
+import { Progress } from "@/shared/ui";
+import { Badge } from "@/shared/ui";
+import { Button } from "@/shared/ui";
 import {
   Trophy,
   Target,
@@ -24,7 +24,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
-import { cn, todayISO } from "@/lib/utils";
+import { cn, todayISO } from "@/shared/utils";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 

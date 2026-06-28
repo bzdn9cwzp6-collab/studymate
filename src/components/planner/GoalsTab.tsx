@@ -15,14 +15,14 @@ import {
   type MilestoneType,
 } from "@/api-client";
 import { useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/shared/hooks";
 import { getGetGoalsQueryKey, getGetWeeklyGoalSummaryQueryKey, getGetStatsQueryKey, getGetDailyMissionQueryKey } from "@/api-client/api";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/shared/ui";
+import { Button } from "@/shared/ui";
+import { Badge } from "@/shared/ui";
+import { Progress } from "@/shared/ui";
+import { Input } from "@/shared/ui";
+import { Textarea } from "@/shared/ui";
 import {
   Dialog,
   DialogContent,
@@ -31,14 +31,14 @@ import {
   DialogFooter,
   DialogTrigger,
   DialogDescription,
-} from "@/components/ui/dialog";
+} from "@/shared/ui";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/shared/ui";
 import {
   Plus,
   Trophy,
@@ -54,8 +54,8 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
-import { SectionHeader } from "@/components/ui/premium-components";
-import { cn } from "@/lib/utils";
+import { SectionHeader } from "@/shared/ui";
+import { cn } from "@/shared/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
 const CATEGORY_COLORS: Record<GoalCategory, string> = {

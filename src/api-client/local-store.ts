@@ -227,7 +227,7 @@ function getStrengthTopics(subject: "reasoning" | "quant" | "english" | "general
   }
 }
 
-function migrateStrengthEntries(db: Db): boolean {
+export function migrateStrengthEntries(db: Db): boolean {
   const strengthSubjects = [
     "reasoning",
     "quant",
@@ -288,7 +288,7 @@ function normalizeMockSectionDetails(sectionDetails: unknown): MockSectionDetail
   return details.length > 0 ? details : null;
 }
 
-function migrateMocks(db: Db): boolean {
+export function migrateMocks(db: Db): boolean {
   let changed = false;
   db.mocks = db.mocks.map((mock) => {
     const totalMarks = typeof mock.totalMarks === "number"
