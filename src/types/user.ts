@@ -16,7 +16,3 @@ export interface User {
   planMonth?: string | null;
   teacherName?: string | null;
 }
-
-export interface SelfRatingInput {
-  rating: number;
-}

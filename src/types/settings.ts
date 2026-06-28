@@ -17,46 +17,10 @@ export interface StrengthEntryUpdate {
   exam: StrengthEntryUpdateExam;
 }
 
-export type StrengthEntrySubject = typeof StrengthEntrySubject[keyof typeof StrengthEntrySubject];
-export const StrengthEntrySubject = {
-  reasoning: 'reasoning',
-  quant: 'quant',
-  english: 'english',
-  general_awareness: 'general_awareness',
-} as const;
+export type StrengthEntrySubject = "reasoning" | "quant" | "english" | "general_awareness";
+export type StrengthEntryLevel = "strong" | "average" | "weak" | "needs_revision";
+export type StrengthEntryExam = "prelims" | "mains";
 
-export type StrengthEntryLevel = typeof StrengthEntryLevel[keyof typeof StrengthEntryLevel];
-export const StrengthEntryLevel = {
-  strong: 'strong',
-  average: 'average',
-  weak: 'weak',
-  needs_revision: 'needs_revision',
-} as const;
-
-export type StrengthEntryExam = typeof StrengthEntryExam[keyof typeof StrengthEntryExam];
-export const StrengthEntryExam = {
-  prelims: 'prelims',
-  mains: 'mains',
-} as const;
-
-export type StrengthEntryUpdateSubject = typeof StrengthEntryUpdateSubject[keyof typeof StrengthEntryUpdateSubject];
-export const StrengthEntryUpdateSubject = {
-  reasoning: 'reasoning',
-  quant: 'quant',
-  english: 'english',
-  general_awareness: 'general_awareness',
-} as const;
-
-export type StrengthEntryUpdateLevel = typeof StrengthEntryUpdateLevel[keyof typeof StrengthEntryUpdateLevel];
-export const StrengthEntryUpdateLevel = {
-  strong: 'strong',
-  average: 'average',
-  weak: 'weak',
-  needs_revision: 'needs_revision',
-} as const;
-
-export type StrengthEntryUpdateExam = typeof StrengthEntryUpdateExam[keyof typeof StrengthEntryUpdateExam];
-export const StrengthEntryUpdateExam = {
-  prelims: 'prelims',
-  mains: 'mains',
-} as const;
+export type StrengthEntryUpdateSubject = StrengthEntrySubject;
+export type StrengthEntryUpdateLevel = StrengthEntryLevel;
+export type StrengthEntryUpdateExam = StrengthEntryExam;

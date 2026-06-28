@@ -50,3 +50,50 @@ export interface SubmitMissionInput {
   date: string;
   timeLog?: TimeLog;
 }
+
+export type BacklogSubject = "reasoning" | "quant" | "english" | "general_awareness" | "mock";
+export type BacklogPriority = "high" | "medium" | "low";
+
+export interface Backlog {
+  id: number;
+  missedTask: string;
+  subject: BacklogSubject;
+  priority: BacklogPriority;
+  date: string;
+  resolved?: boolean;
+}
+
+export interface BacklogInput {
+  missedTask: string;
+  subject: BacklogSubject;
+  priority: BacklogPriority;
+  date: string;
+}
+
+export interface PlanDay {
+  id: number;
+  dayNumber: number;
+  date: string;
+  weekNumber: number;
+  reasoning?: string | null;
+  quantAptitude?: string | null;
+  english?: string | null;
+  generalAwareness?: string | null;
+  mockTest?: string | null;
+  revision?: string | null;
+  studentNotes?: string | null;
+}
+
+export interface PlanDayInput {
+  reasoning?: string;
+  quantAptitude?: string;
+  english?: string;
+  generalAwareness?: string;
+  mockTest?: string;
+  revision?: string;
+  studentNotes?: string;
+}
+
+export interface StudyPlanInput {
+  days: PlanDayInput[];
+}
