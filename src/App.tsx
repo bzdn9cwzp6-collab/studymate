@@ -1,17 +1,19 @@
+import { lazy, Suspense } from "react";
 import { Switch, Route } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TimerProvider } from "@/shared/hooks";
 import NotFound from "@/pages/not-found";
+import { PageLoader } from "@/shared/components/PageLoader";
 
-import { DashboardPage } from "@/features/dashboard";
-import { PlannerPage } from "@/features/planner";
-import { StudyPage } from "@/features/study";
-import { MocksPage } from "@/features/mocks";
-import { AnalyticsPage } from "@/features/analytics";
-import { StrengthMapPage } from "@/features/strength-map";
-import { SettingsPage } from "@/features/settings";
+const DashboardPage = lazy(() => import("@/features/dashboard"));
+const PlannerPage = lazy(() => import("@/features/planner"));
+const StudyPage = lazy(() => import("@/features/study"));
+const MocksPage = lazy(() => import("@/features/mocks"));
+const AnalyticsPage = lazy(() => import("@/features/analytics"));
+const StrengthMapPage = lazy(() => import("@/features/strength-map"));
+const SettingsPage = lazy(() => import("@/features/settings"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,16 +23,18 @@ const queryClient = new QueryClient({
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={DashboardPage} />
-      <Route path="/planner" component={PlannerPage} />
-      <Route path="/study" component={StudyPage} />
-      <Route path="/mocks" component={MocksPage} />
-      <Route path="/analytics" component={AnalyticsPage} />
-      <Route path="/strength-map" component={StrengthMapPage} />
-      <Route path="/settings" component={SettingsPage} />
-      <Route component={NotFound} />
-    </Switch>
+    <Suspense fallback={<PageLoader />}>
+      <Switch>
+        <Route path="/" component={DashboardPage} />
+        <Route path="/planner" component={PlannerPage} />
+        <Route path="/study" component={StudyPage} />
+        <Route path="/mocks" component={MocksPage} />
+        <Route path="/analytics" component={AnalyticsPage} />
+        <Route path="/strength-map" component={StrengthMapPage} />
+        <Route path="/settings" component={SettingsPage} />
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 

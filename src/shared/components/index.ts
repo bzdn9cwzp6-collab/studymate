@@ -7,3 +7,4 @@ export * from "@/components/ui/premium-components";
 export * from "@/components/dashboard/GoalWidgets";
 export * from "@/components/layout/AppLayout";
 export * from "@/components/layout/Header";
+export { PageLoader } from "./PageLoader";
