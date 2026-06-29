@@ -51,22 +51,38 @@ export interface SubmitMissionInput {
   timeLog?: TimeLog;
 }
 
-export type BacklogSubject = "reasoning" | "quant" | "english" | "general_awareness" | "mock";
-export type BacklogPriority = "high" | "medium" | "low";
+export type BacklogInputSubject = "reasoning" | "quant" | "english" | "general_awareness" | "mock";
+export type BacklogInputPriority = "high" | "medium" | "low";
+export type BacklogSubject = typeof BacklogSubject[keyof typeof BacklogSubject];
+export type BacklogPriority = typeof BacklogPriority[keyof typeof BacklogPriority];
+
+export const BacklogSubject = {
+  reasoning: 'reasoning',
+  quant: 'quant',
+  english: 'english',
+  general_awareness: 'general_awareness',
+  mock: 'mock',
+} as const;
+
+export const BacklogPriority = {
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+} as const;
 
 export interface Backlog {
   id: number;
   missedTask: string;
-  subject: BacklogSubject;
-  priority: BacklogPriority;
+  subject: BacklogInputSubject;
+  priority: BacklogInputPriority;
   date: string;
   resolved?: boolean;
 }
 
 export interface BacklogInput {
   missedTask: string;
-  subject: BacklogSubject;
-  priority: BacklogPriority;
+  subject: BacklogInputSubject;
+  priority: BacklogInputPriority;
   date: string;
 }
 

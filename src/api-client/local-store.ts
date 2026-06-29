@@ -2,10 +2,10 @@
  * local-store.ts
  *
  * This app's data lives entirely in the browser's localStorage — there is
- * no backend server. This file owns the storage schema, seed data, and a
- * small set of CRUD helpers. `api.ts` calls into these helpers instead of
- * making network requests, but keeps the exact same exported function and
- * hook names as before, so no other file in the project needed to change.
+ * no backend server. This file owns the storage schema, seed data, and CRUD helpers.
+ * `api.ts` calls into these helpers instead of making network requests, but keeps
+ * the exact same exported function and hook names as before, so no other file in
+ * the project needed to change.
  */
 import type {
   Backlog,
@@ -37,7 +37,7 @@ import type {
   Milestone,
   MilestoneInput,
   WeeklyGoalSummary,
-} from "./api.schemas";
+} from "@/types";
 import { SUBJECT_TO_BACKLOG_MAP, type SubjectKey } from "@/lib/constants";
 import {
   removeTaskFromBacklog,

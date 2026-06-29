@@ -49,3 +49,19 @@ export interface WeeklyReport {
   mocksAttempted?: number | null;
   notes?: string | null;
 }
+
+export interface WeeklyGoalSummary {
+  id: number;
+  weekStartDate: string;
+  weekEndDate: string;
+  totalHours: number;
+  avgDailyHours: number;
+  sessionCount: number;
+  mocksAttempted: number;
+  bestMockScore: number;
+  avgAccuracy: number;
+  goalCompletionRate: number;
+  goalsAchieved: string[];
+  goalsMissed: string[];
+  generatedAt: string;
+}
