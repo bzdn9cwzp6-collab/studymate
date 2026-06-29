@@ -20,6 +20,17 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "ui": ["@radix-ui/react-dialog", "@radix-ui/react-select", "@radix-ui/react-tabs", "@radix-ui/react-alert-dialog"],
+          "charts": ["recharts"],
+          "query": ["@tanstack/react-query"],
+          "router": ["wouter"],
+          "icons": ["lucide-react"],
+        },
+      },
+    },
   },
   server: {
     port: 3000,
