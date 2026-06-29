@@ -26,6 +26,7 @@ import type {
   Backlog,
   BacklogInput,
   BacklogInputSubject,
+  BacklogInputPriority,
   DailyMission,
   DailyMissionInput,
   DeleteResult,
@@ -44,12 +45,22 @@ import type {
   MockChartPoint,
   MockScore,
   MockScoreInput,
+  MockScoreMockType,
+  MockScoreTestType,
+  MockScoreInputMockType,
+  MockScoreInputTestType,
   PlanDay,
   PlanDayInput,
   Progress,
   SelfRatingInput,
   StrengthEntry,
   StrengthMapInput,
+  StrengthEntrySubject,
+  StrengthEntryLevel,
+  StrengthEntryExam,
+  StrengthEntryUpdateSubject,
+  StrengthEntryUpdateLevel,
+  StrengthEntryUpdateExam,
   StudyHistoryPoint,
   StudyPlanInput,
   StudyStats,
@@ -58,7 +69,8 @@ import type {
   User,
   WeeklyGoalSummary,
   WeeklyReport,
-} from './api.schemas';
+} from '@/types';
+import { BacklogSubject, BacklogPriority } from '@/types';
 
 /**
  * Error type for API responses (legacy type definition maintained for compatibility).

@@ -6,12 +6,37 @@ export interface MockSectionDetail {
   skippedQuestions: number;
 }
 
+export type MockScoreMockType = "full_mock" | "sectional";
+export type MockScoreTestType = "prelims" | "mains";
+export type MockScoreInputMockType = typeof MockScoreInputMockType[keyof typeof MockScoreInputMockType];
+export type MockScoreInputTestType = typeof MockScoreInputTestType[keyof typeof MockScoreInputTestType];
+
+export const MockScoreMockType = {
+  full_mock: 'full_mock',
+  sectional: 'sectional',
+} as const;
+
+export const MockScoreTestType = {
+  prelims: 'prelims',
+  mains: 'mains',
+} as const;
+
+export const MockScoreInputMockType = {
+  full_mock: 'full_mock',
+  sectional: 'sectional',
+} as const;
+
+export const MockScoreInputTestType = {
+  prelims: 'prelims',
+  mains: 'mains',
+} as const;
+
 export interface MockScore {
   id: number;
   title: string;
   date: string;
-  mockType: "full_mock" | "sectional";
-  testType?: "prelims" | "mains";
+  mockType: MockScoreMockType;
+  testType?: MockScoreTestType;
   totalMarks: number;
   attemptedQuestions: number;
   wrongAnswers: number;
@@ -29,8 +54,8 @@ export interface MockScore {
 export interface MockScoreInput {
   title: string;
   date: string;
-  mockType: "full_mock" | "sectional";
-  testType?: "prelims" | "mains";
+  mockType: MockScoreMockType;
+  testType?: MockScoreTestType;
   totalMarks: number;
   attemptedQuestions: number;
   wrongAnswers: number;
