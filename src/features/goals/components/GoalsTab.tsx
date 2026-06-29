@@ -57,6 +57,7 @@ import {
 import { SectionHeader } from "@/shared/ui";
 import { cn } from "@/shared/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { getOverallProgress } from "@/lib/task-utils";
 
 const CATEGORY_COLORS: Record<GoalCategory, string> = {
   Exam: "bg-blue-500",
@@ -277,17 +278,6 @@ export function GoalsTab() {
         });
       },
     });
-  };
-
-  const getOverallProgress = (goal: Goal) => {
-    if (goal.milestones.length === 0) return 0;
-    const totalPercent = goal.milestones.reduce((sum, m) => {
-      const pct = m.targetValue && m.targetValue > 0
-        ? Math.min(100, (m.currentProgress / m.targetValue) * 100)
-        : m.completed ? 100 : 0;
-      return sum + pct;
-    }, 0);
-    return Math.round(totalPercent / goal.milestones.length);
   };
 
   if (isLoading) {

@@ -36,7 +36,6 @@ import type {
   GoalPriority,
   GoalStatus,
   GetStrengthMapParams,
-  HealthStatus,
   Milestone,
   MilestoneInput,
   MilestoneType,
@@ -117,26 +116,6 @@ import {
 } from './local-store';
 
 type Awaited<O> = O extends PromiseLike<infer T> ? T : O;
-
-// ---------------------------------------------------------------------------
-// Health check (kept for API-surface parity; not used anywhere in the app)
-// ---------------------------------------------------------------------------
-
-export const getHealthCheckQueryKey = () => ['local', 'healthz'] as const;
-
-export const healthCheck = async (): Promise<HealthStatus> => ({ status: 'ok' });
-
-export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
-  options?: { query?: UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> }
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryKey = options?.query?.queryKey ?? getHealthCheckQueryKey();
-  const query = useQuery({
-    queryKey,
-    queryFn: healthCheck,
-    ...options?.query,
-  }) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
-  return { ...query, queryKey };
-}
 
 // ---------------------------------------------------------------------------
 // User

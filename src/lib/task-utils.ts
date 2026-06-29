@@ -1,4 +1,28 @@
 /**
+ * Goal utility functions for milestone progress calculations.
+ * Consolidates logic that was previously duplicated across multiple components.
+ */
+
+import type { Goal, Milestone } from "@/types";
+
+/**
+ * Calculates overall progress percentage for a goal based on its milestones.
+ * 
+ * @param goal - The goal to calculate progress for
+ * @returns Progress percentage (0-100)
+ */
+export function getOverallProgress(goal: Goal): number {
+  if (goal.milestones.length === 0) return 0;
+  const totalPercent = goal.milestones.reduce((sum, m) => {
+    const pct = m.targetValue && m.targetValue > 0
+      ? Math.min(100, (m.currentProgress / m.targetValue) * 100)
+      : m.completed ? 100 : 0;
+    return sum + pct;
+  }, 0);
+  return Math.round(totalPercent / goal.milestones.length);
+}
+
+/**
  * Task utility functions for parsing, formatting, and managing task data.
  * Consolidates logic that was previously duplicated across multiple pages.
  */
