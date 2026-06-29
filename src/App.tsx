@@ -1,11 +1,12 @@
 import { lazy, Suspense } from "react";
 import { Switch, Route } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/shared/ui";
+import { TooltipProvider } from "@/shared/ui";
 import { TimerProvider } from "@/shared/hooks";
-import NotFound from "@/pages/not-found";
+import NotFound from "@/shared/components/NotFound";
 import { PageLoader } from "@/shared/components/PageLoader";
+import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 
 const DashboardPage = lazy(() => import("@/features/dashboard"));
 const PlannerPage = lazy(() => import("@/features/planner"));
@@ -43,7 +44,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TimerProvider>
         <TooltipProvider>
-          <Router />
+          <ErrorBoundary>
+            <Router />
+          </ErrorBoundary>
           <Toaster />
         </TooltipProvider>
       </TimerProvider>

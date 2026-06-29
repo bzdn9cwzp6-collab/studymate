@@ -1,62 +1,92 @@
-import * as React from "react";
-import { Button } from "./button";
+/**
+ * EmptyState Component
+ * Modern, premium empty state for when there's no data to display
+ */
+
+import React from "react";
 import { cn } from "@/lib/utils";
-import { Link } from "wouter";
+import { Button } from "./button";
+import { LucideIcon } from "lucide-react";
 
-interface EmptyStateProps {
-  icon: React.ElementType;
+export interface EmptyStateProps {
+  /** Icon to display */
+  icon?: LucideIcon;
+  /** Title text */
   title: string;
-  description: string;
-  actionLabel?: string;
-  actionHref?: string;
-  actionOnClick?: () => void;
-  className?: string;
-}
-
-export function EmptyState({ icon: Icon, title, description, actionLabel, actionHref, actionOnClick, className }: EmptyStateProps) {
-  return (
-    <div className={cn("h-full min-h-[200px] flex flex-col items-center justify-center rounded-xl border border-dashed bg-muted/20 dark:bg-muted/10 p-8 text-center", className)}>
-      <div className="w-14 h-14 rounded-2xl bg-muted/50 dark:bg-muted/60 flex items-center justify-center mb-4">
-        <Icon className="w-6 h-6 text-muted-foreground/60" />
-      </div>
-      <p className="text-sm font-semibold text-foreground mb-1">{title}</p>
-      <p className="text-[12px] text-muted-foreground mt-1 max-w-xs mx-auto">{description}</p>
-      {actionLabel && (
-        <div className="mt-4">
-          {actionHref ? (
-            <Link href={actionHref}>
-              <Button variant="outline" size="sm" className="gap-2 rounded-xl">
-                {actionLabel}
-              </Button>
-            </Link>
-          ) : (
-            <Button variant="outline" size="sm" className="gap-2 rounded-xl" onClick={actionOnClick}>
-              {actionLabel}
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface EmptyStateCompactProps {
-  icon?: React.ReactNode;
-  title: string;
+  /** Description text */
   description?: string;
+  /** Optional action button */
+  action?: {
+    label: string;
+    onClick: () => void;
+    href?: string;
+  };
+  /** Additional className */
   className?: string;
+  /** Small variant for use in smaller containers */
+  small?: boolean;
 }
 
-export function EmptyStateCompact({ icon, title, description, className }: EmptyStateCompactProps) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+  className,
+  small = false,
+}: EmptyStateProps) {
   return (
-    <div className={cn("rounded-lg border border-dashed bg-muted/20 dark:bg-muted/30 p-6 text-center", className)}>
-      {icon && (
-        <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
-          {React.isValidElement(icon) && React.cloneElement(icon as React.ReactElement<any>, { className: "w-6 h-6" })}
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-border/60 bg-background/40 transition-all duration-200 hover:border-border/80",
+        small ? "py-6 px-4" : "py-12 md:py-16 px-4 md:px-8",
+        className
+      )}
+    >
+      {/* Icon */}
+      {Icon && (
+        <div className={cn(
+          "flex items-center justify-center rounded-full bg-muted/40 mb-4 transition-all duration-200",
+          small
+            ? "w-12 h-12"
+            : "w-16 h-16 md:w-20 md:h-20"
+        )}>
+          <Icon className={cn(
+            "text-muted-foreground transition-all duration-200",
+            small ? "w-6 h-6" : "w-8 h-8 md:w-10 md:h-10"
+          )} />
         </div>
       )}
-      <p className="text-base font-bold text-foreground">{title}</p>
-      {description && <p className="text-[12px] text-muted-foreground mt-1">{description}</p>}
+
+      {/* Text */}
+      <h3 className={cn(
+        "font-bold text-center text-foreground mb-1 tracking-tight",
+        small ? "text-base" : "text-lg md:text-xl"
+      )}>
+        {title}
+      </h3>
+
+      {description && (
+        <p className={cn(
+          "text-center text-muted-foreground max-w-sm mb-4 leading-relaxed",
+          small ? "text-xs" : "text-sm"
+        )}>
+          {description}
+        </p>
+      )}
+
+      {/* Action Button */}
+      {action && (
+        <Button
+          onClick={action.onClick}
+          size={small ? "sm" : "default"}
+          variant="outline"
+          className="gap-2"
+          asChild={!!action.href}
+        >
+          {action.href ? <a href={action.href}>{action.label}</a> : action.label}
+        </Button>
+      )}
     </div>
   );
 }

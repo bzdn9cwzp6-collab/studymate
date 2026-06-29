@@ -2,7 +2,7 @@ export * from "@/components/ui/card";
 export * from "@/components/ui/badge";
 export * from "@/components/ui/button";
 export * from "@/components/ui/progress";
-export * from "@/components/ui/empty-state-new";
+export * from "@/components/ui/empty-state";
 export * from "@/components/ui/premium-components";
 export * from "@/components/dashboard/GoalWidgets";
 export * from "@/components/layout/AppLayout";

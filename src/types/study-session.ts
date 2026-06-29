@@ -65,3 +65,22 @@ export interface WeeklyGoalSummary {
   goalsMissed: string[];
   generatedAt: string;
 }
+
+export type GetStrengthMapExam = typeof GetStrengthMapExam[keyof typeof GetStrengthMapExam];
+
+export const GetStrengthMapExam = {
+  prelims: 'prelims',
+  mains: 'mains',
+} as const;
+
+export type GetStrengthMapParams = {
+  exam?: GetStrengthMapExam;
+};
+
+export interface DeleteResult {
+  success: boolean;
+}
+
+export interface SelfRatingInput {
+  rating: number;
+}

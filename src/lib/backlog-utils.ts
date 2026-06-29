@@ -12,7 +12,7 @@
  * - Synchronize backlog when tasks are marked as completed
  */
 
-import type { Backlog, BacklogPriority, BacklogSubject, DailyMission } from "@/api-client/api.schemas";
+import type { Backlog, BacklogPriority, BacklogSubject, DailyMission } from "@/types";
 import { SUBJECT_TO_BACKLOG_MAP, type SubjectKey } from "./constants";
 
 /**
