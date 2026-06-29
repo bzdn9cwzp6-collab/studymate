@@ -8,3 +8,7 @@ export * from "@/components/dashboard/GoalWidgets";
 export * from "@/components/layout/AppLayout";
 export * from "@/components/layout/Header";
 export { PageLoader } from "./PageLoader";
+export { SectionLoader } from "./SectionLoader";
+export { CardSkeleton } from "./SectionLoader";
+export { TableSkeleton } from "./SectionLoader";
+export { ErrorBoundary } from "./ErrorBoundary";
