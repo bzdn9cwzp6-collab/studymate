@@ -38,6 +38,7 @@ import type {
   MilestoneInput,
   WeeklyGoalSummary,
 } from "@/types";
+import { logError as logAppError } from "@/shared/utils/error-utils";
 import { SUBJECT_TO_BACKLOG_MAP, type SubjectKey } from "@/lib/constants";
 import {
   removeTaskFromBacklog,
@@ -339,7 +340,7 @@ function readDb(): Db {
   const raw = window.localStorage.getItem(STORAGE_KEY);
   if (!raw) {
     const seeded = buildSeedDb();
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+    safeSetItem(STORAGE_KEY, JSON.stringify(seeded));
     return seeded;
   }
   try {
@@ -349,13 +350,49 @@ function readDb(): Db {
     if (migrateMocks(db)) changed = true;
 
     if (changed) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      safeSetItem(STORAGE_KEY, JSON.stringify(db));
     }
     return db;
-  } catch {
+  } catch (e) {
+    logAppError(e, "localStorage read");
+    const seeded = buildSeedDb();
+    safeSetItem(STORAGE_KEY, JSON.stringify(seeded));
+    return seeded;
+  }
+}
+
+function safeSetItem(key: string, value: string): void {
+  try {
+    if (!isBrowser()) {
+      memoryDb = JSON.parse(value) as Db;
+      return;
+    }
+    window.localStorage.setItem(key, value);
+  } catch (e) {
+    logAppError(e, "localStorage write");
+    if (isQuotaExceeded(e)) {
+      console.warn("Storage quota exceeded, clearing and retrying...");
+      clearStorageAndReset();
+    }
+  }
+}
+
+function isQuotaExceeded(error: unknown): boolean {
+  return error instanceof Error && (
+    error.name === "QuotaExceededError" ||
+    error.message.includes("quota") ||
+    error.message.includes("QuotaExceeded")
+  );
+}
+
+function clearStorageAndReset(): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
     const seeded = buildSeedDb();
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-    return seeded;
+  } catch (e) {
+    logAppError(e, "storage reset");
   }
 }
 
@@ -364,7 +401,7 @@ function writeDb(db: Db): void {
     memoryDb = db;
     return;
   }
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  safeSetItem(STORAGE_KEY, JSON.stringify(db));
 }
 
 function nextId(db: Db, kind: keyof Db["nextId"]): number {

@@ -157,12 +157,20 @@ export default function Planner() {
           if (selectedDate === today) {
             const tasksPayload: Record<string, string | null> = {};
             SUBJECTS_CONFIG.forEach((s) => { tasksPayload[s.key] = payload[s.key] as string | null; });
-            await createDailyMission.mutateAsync({ data: { tasks: tasksPayload } });
-            queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
-            toast({
-              title: "✓ Daily Mission Updated",
-              description: "Your daily mission has been synced.",
-            });
+            try {
+              await createDailyMission.mutateAsync({ data: { tasks: tasksPayload } });
+              queryClient.invalidateQueries({ queryKey: getGetDailyMissionQueryKey() });
+              toast({
+                title: "✓ Daily Mission Updated",
+                description: "Your daily mission has been synced.",
+              });
+            } catch {
+              toast({
+                title: "✗ Error",
+                description: "Failed to sync daily mission. Please try again.",
+                variant: "destructive",
+              });
+            }
           }
         },
         onError: () => {
