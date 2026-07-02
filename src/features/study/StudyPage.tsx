@@ -808,7 +808,7 @@ export default function Study() {
                     {todayTasks.map((task) => {
                       const taskKey = makeTaskKey(task.subject, task.item);
                       const checked = !!checkedTasks[taskKey];
-                      const colors = SUBJECTS_CONFIG.find((s) => s.key === task.subject || s.label === task.subject);
+                      const subjectMeta = SUBJECTS_CONFIG.find((s) => s.key === task.subject || s.label === task.subject);
                       return (
                         <label
                           key={taskKey}
@@ -829,9 +829,12 @@ export default function Study() {
                           />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                              <Badge
+                                variant="outline"
+                                className={`h-5 rounded-full text-[10px] font-semibold border ${subjectMeta?.chip ?? "bg-muted/50 text-muted-foreground border-border/60"}`}
+                              >
                                 {task.label}
-                              </span>
+                              </Badge>
                               <Badge
                                 variant={checked ? "secondary" : "outline"}
                                 className={`h-5 rounded-full text-[10px] ${
